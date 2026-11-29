@@ -6,4 +6,55 @@
     <string name="nav_family">Rodzina</string>
     <string name="action_new_event">Nowe wydarzenie</string>
     <string name="placeholder_empty">Na razie nic tu nie ma</string>
+
+    <!-- People -->
+    <string name="member_me">Ja</string>
+    <string name="member_everyone">Wszyscy</string>
+    <string name="filter_all">Wszyscy</string>
+
+    <!-- First-run setup -->
+    <string name="setup_title">Utwórz rodzinę</string>
+    <string name="setup_intro">Zacznij od osób, które korzystają z tego kalendarza. Imiona zostają na telefonach Twojej rodziny.</string>
+    <string name="setup_family_name">Nazwa rodziny</string>
+    <string name="setup_family_name_default">Nasza rodzina</string>
+    <string name="setup_my_name">Twoje imię</string>
+    <string name="setup_partner_name">Imię partnera lub partnerki (opcjonalnie)</string>
+    <string name="setup_kid_name">Imię dziecka (opcjonalnie)</string>
+    <string name="setup_create">Utwórz rodzinę</string>
+    <string name="default_calendar_name">Rodzina</string>
+
+    <!-- Agenda -->
+    <string name="agenda_today">Dziś</string>
+    <string name="agenda_go_to_today">Przejdź do dziś</string>
+    <string name="agenda_previous_week">Poprzedni tydzień</string>
+    <string name="agenda_next_week">Następny tydzień</string>
+    <string name="agenda_empty_week">W tym tygodniu nic nie zaplanowano</string>
+    <string name="all_day">Cały dzień</string>
+
+    <!-- Event editor -->
+    <string name="editor_edit_title">Edytuj wydarzenie</string>
+    <string name="editor_save">Zapisz</string>
+    <string name="editor_close">Zamknij</string>
+    <string name="editor_delete">Usuń</string>
+    <string name="editor_delete_question">Usunąć to wydarzenie?</string>
+    <string name="editor_delete_explanation">Zniknie też z pozostałych telefonów Twojej rodziny.</string>
+    <string name="editor_cancel">Anuluj</string>
+    <string name="editor_ok">OK</string>
+    <string name="editor_title">Tytuł</string>
+    <string name="editor_who">Kto</string>
+    <string name="editor_starts">Początek</string>
+    <string name="editor_ends">Koniec</string>
+    <string name="editor_location">Miejsce</string>
+    <string name="editor_notes">Notatki</string>
+    <string name="editor_deleted_elsewhere">To wydarzenie zostało usunięte na innym telefonie.</string>
+    <string name="editor_not_found">To wydarzenie już nie istnieje.</string>
+
+    <!-- Input problems -->
+    <string name="error_required">Pole wymagane</string>
+    <string name="error_title_blank">Wpisz tytuł</string>
+    <string name="error_too_long">Za długi tekst</string>
+    <string name="error_end_before_start">Koniec jest przed początkiem</string>
+    <string name="error_no_members">Wybierz co najmniej jedną osobę</string>
+    <string name="error_date_out_of_range">Sprawdź datę</string>
+    <string name="error_generic">Coś w tym wydarzeniu wymaga poprawy</string>
 </resources>

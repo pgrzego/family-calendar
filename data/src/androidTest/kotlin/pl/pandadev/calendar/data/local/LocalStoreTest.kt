@@ -21,10 +21,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import pl.pandadev.calendar.core.model.Attachment
 import pl.pandadev.calendar.core.model.Audience
+import pl.pandadev.calendar.core.model.Calendar
+import pl.pandadev.calendar.core.model.CalendarKind
 import pl.pandadev.calendar.core.model.EntityKind
 import pl.pandadev.calendar.core.model.EntityType
 import pl.pandadev.calendar.core.model.Event
 import pl.pandadev.calendar.core.model.EventTime
+import pl.pandadev.calendar.core.model.Family
+import pl.pandadev.calendar.core.model.Member
+import pl.pandadev.calendar.core.model.MemberKind
 import pl.pandadev.calendar.core.model.Problem
 import pl.pandadev.calendar.core.model.Recurrence
 import pl.pandadev.calendar.core.model.Reminder
@@ -190,6 +195,24 @@ class LocalStoreTest {
         assertEquals(setOf(swimming.id, weekly.id), idsIn("2026-12-03T00:00:00Z", "2026-12-04T00:00:00Z"))
         assertEquals(setOf(weekly.id, christmas.id), idsIn("2026-12-25T00:00:00Z", "2026-12-26T00:00:00Z"))
         assertEquals(emptySet<String>(), idsIn("2026-11-01T00:00:00Z", "2026-11-02T00:00:00Z"))
+    }
+
+    @Test
+    fun saveAllStoresEverythingOrNothing() = runBlocking<Unit> {
+        val me = Member(uuid(2), "Piotr", MemberKind.ADULT, colorSlot = 0, sortOrder = 0)
+        val kid = Member(uuid(3), "Kid", MemberKind.CHILD, colorSlot = 2, sortOrder = 1)
+        val family = Family(uuid(1), "Our family")
+        val calendar = Calendar(uuid(4), "Family", CalendarKind.FAMILY)
+
+        val invalid = store.saveAll(listOf(family, calendar, me, kid.copy(name = " ")), myMemberId = me.id)
+        assertEquals(SaveResult.Invalid(listOf(Problem.NAME_BLANK)), invalid)
+        assertTrue(store.observeAll(EntityKind.MEMBER).first().isEmpty())
+        assertNull(store.observeMyMemberId().first())
+
+        assertEquals(SaveResult.Saved, store.saveAll(listOf(family, calendar, me, kid), myMemberId = me.id))
+        assertEquals(setOf(me.id, kid.id), store.observeAll(EntityKind.MEMBER).first().map { it.id }.toSet())
+        assertEquals(me.id, store.observeMyMemberId().first())
+        assertEquals(4, store.pendingOps().size)
     }
 
     @Test

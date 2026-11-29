@@ -124,9 +124,10 @@ Each phone keeps its copy in a Room database in app-private storage (`:data`, pa
 |---|---|
 | `synced_entity` | One row per synced entity, keyed by `(type, id)`. `fields` (JSON of every field and field group, unknown keys from newer versions included) and `versions` (JSON: field name → HLC) are the source of truth. The other columns are derived on every write, for queries only: `deleted`; `decodable` (false while the fields don't form a valid entity, for example an edit that arrived before the create op); `parent_id` (an attachment's event); for events `range_start`/`range_end` (epoch millis, widened by a day for all-day events so the filter works in every time zone) and `recurring`. |
 | `outbox` | Local ops waiting for the next bundle, in order |
-| `local_value` | Small local values: `device.id`, `hlc.last` (the clock survives restarts), later the sync cursors. Never secrets. |
+| `local_value` | Small local values: `device.id`, `hlc.last` (the clock survives restarts), `member.me` (the member who uses this phone, shown as "Me"; set at family setup), later the sync cursors. Never secrets. |
 | `reminder_set` | This phone's reminders per event (JSON list). A missing row means the defaults apply. |
 
+- **First launch**: the family, its `FAMILY` calendar and the members are saved together in one transaction (`saveAll`), with `member.me`.
 - **Local edit**: validate, then in one transaction: load the row, compute the changed fields, take a new HLC, store the merged row, append the op to `outbox`, store `hlc.last`. Writes are serialised, so HLC order and outbox order always agree.
 - **Remote ops** (bundles, snapshots): the same per-field merge, in one transaction per bundle. The clock moves past every HLC it sees.
 - **Range queries** return single events whose stored range overlaps, plus every series that starts before the range ends. Series are expanded and exact overlap is checked in memory, in the phone's current zone.

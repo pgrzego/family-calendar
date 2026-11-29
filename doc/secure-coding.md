@@ -65,7 +65,7 @@ What we protect and against whom is in [security.md](security.md). In short:
 
 ## Code quality and supply chain (MASVS-CODE)
 
-- **SEC-COD-1** Dependencies come only from Google Maven and Maven Central (Gradle plugins may also come from the Gradle Plugin Portal). Versions are pinned in the version catalog, with no dynamic versions (`+`, `latest.release`). Gradle dependency verification is on (`gradle/verification-metadata.xml` with SHA-256 checksums).
+- **SEC-COD-1** Dependencies come only from Google Maven and Maven Central (Gradle plugins may also come from the Gradle Plugin Portal). Versions are pinned in the version catalog, with no dynamic versions (`+`, `latest.release`). Gradle dependency verification is on (`gradle/verification-metadata.xml` with SHA-256 checksums). Source and javadoc jars and the Gradle source zip, which only the IDE downloads and nothing compiles or runs, are trusted without checksums.
 - **SEC-COD-2** A new dependency needs a reason in its commit message: what it's for, whether it's maintained, its license and size. Prefer platform and Jetpack APIs.
 - **SEC-COD-3** Check for updates monthly and apply security fixes promptly (dependencies, Gradle, Android Gradle Plugin, Kotlin).
 - **SEC-COD-4** Validate all external input: mailbox content (after decryption: required fields, lengths, enums, dates), `.ics` files, QR payloads, shared files. Limits:

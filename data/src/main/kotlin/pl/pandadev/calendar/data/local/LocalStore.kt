@@ -58,25 +58,32 @@ class LocalStore internal constructor(
      * Creates or edits [entity]. Only changed fields go into the op. A new entity gets
      * `createdAt` and `createdBy` from this phone; `deleted` is changed only by [delete].
      */
-    suspend fun save(entity: SyncedEntity): SaveResult {
-        val problems = Validation.problems(entity)
+    suspend fun save(entity: SyncedEntity): SaveResult = saveAll(listOf(entity))
+
+    /**
+     * Saves several entities in one transaction, for example everything created on first launch.
+     * Nothing is stored if any of them is invalid. [myMemberId], if given, records in the same
+     * transaction which member uses this phone (local only).
+     */
+    suspend fun saveAll(entities: List<SyncedEntity>, myMemberId: String? = null): SaveResult {
+        val problems = entities.flatMap { Validation.problems(it) }.distinct()
         if (problems.isNotEmpty()) return SaveResult.Invalid(problems)
         return writeMutex.withLock {
             val identity = identityLocked()
             db.withTransaction {
-                val current = loadState(entity.type, entity.id)
-                val updated = EntityCodec.fieldsOf(entity)
-                val set = when {
-                    current.isEmpty -> FieldState.creationSet(updated, now(), identity.deviceId)
-                    current.deleted -> return@withTransaction SaveResult.Deleted
-                    else -> current.changesTo(updated)
+                val results = entities.map { saveLocked(identity, it) }
+                if (myMemberId != null) db.localValues().put(LocalValueRow(KEY_MY_MEMBER, myMemberId))
+                when {
+                    SaveResult.Deleted in results -> SaveResult.Deleted
+                    SaveResult.Saved in results -> SaveResult.Saved
+                    else -> SaveResult.Unchanged
                 }
-                if (set.isEmpty()) return@withTransaction SaveResult.Unchanged
-                writeLocalOp(current, Op(identity.hlc.now(), entity.type, entity.id, set))
-                SaveResult.Saved
             }
         }
     }
+
+    /** The member who uses this phone, shown as "Me"; null before family setup. */
+    fun observeMyMemberId(): Flow<String?> = db.localValues().observe(KEY_MY_MEMBER)
 
     /**
      * Marks an entity as deleted. It stays in the DB so the deletion reaches the other phones.
@@ -177,6 +184,20 @@ class LocalStore internal constructor(
     }
 
     /** Must run inside a transaction. */
+    private suspend fun saveLocked(identity: Identity, entity: SyncedEntity): SaveResult {
+        val current = loadState(entity.type, entity.id)
+        val updated = EntityCodec.fieldsOf(entity)
+        val set = when {
+            current.isEmpty -> FieldState.creationSet(updated, now(), identity.deviceId)
+            current.deleted -> return SaveResult.Deleted
+            else -> current.changesTo(updated)
+        }
+        if (set.isEmpty()) return SaveResult.Unchanged
+        writeLocalOp(current, Op(identity.hlc.now(), entity.type, entity.id, set))
+        return SaveResult.Saved
+    }
+
+    /** Must run inside a transaction. */
     private suspend fun writeLocalOp(current: FieldState, op: Op) {
         db.entities().upsert(rowOf(op.type, op.id, current.apply(op)))
         db.outbox().insert(OutboxRow(op = EntityCodec.encodeOp(op)))
@@ -228,6 +249,7 @@ class LocalStore internal constructor(
     companion object {
         private const val KEY_DEVICE_ID = "device.id"
         private const val KEY_HLC_LAST = "hlc.last"
+        private const val KEY_MY_MEMBER = "member.me"
 
         fun create(context: Context, clock: Clock): LocalStore {
             val random = SecureRandom()

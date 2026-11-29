@@ -45,6 +45,9 @@ internal interface LocalValueDao {
     @Query("SELECT content FROM local_value WHERE name = :name")
     suspend fun get(name: String): String?
 
+    @Query("SELECT content FROM local_value WHERE name = :name")
+    fun observe(name: String): Flow<String?>
+
     @Upsert
     suspend fun put(row: LocalValueRow)
 }

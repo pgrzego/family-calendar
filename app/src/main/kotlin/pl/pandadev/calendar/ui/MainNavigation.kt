@@ -1,0 +1,132 @@
+package pl.pandadev.calendar.ui
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavOptionsBuilder
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import java.time.LocalDate
+import kotlin.reflect.KClass
+import kotlinx.serialization.Serializable
+import pl.pandadev.calendar.R
+import pl.pandadev.calendar.ui.agenda.AgendaScreen
+import pl.pandadev.calendar.ui.event.EventEditorScreen
+
+@Serializable
+data object AgendaRoute
+
+@Serializable
+data object MonthRoute
+
+@Serializable
+data object FamilyRoute
+
+/** Edits [eventId], or creates a new event on [date] (ISO `yyyy-MM-dd`) when [eventId] is null. */
+@Serializable
+data class EditorRoute(val eventId: String? = null, val date: String? = null)
+
+private enum class Tab(
+    @param:StringRes val label: Int,
+    @param:DrawableRes val icon: Int,
+    val route: KClass<*>,
+) {
+    AGENDA(R.string.nav_agenda, R.drawable.ic_agenda, AgendaRoute::class),
+    MONTH(R.string.nav_month, R.drawable.ic_month, MonthRoute::class),
+    FAMILY(R.string.nav_family, R.drawable.ic_family, FamilyRoute::class),
+}
+
+/** The main screens after setup. The editor opens full screen, without the bottom bar. */
+@Composable
+fun MainNavigation() {
+    val navController = rememberNavController()
+    val bottomBar: @Composable () -> Unit = { TabBar(navController) }
+    NavHost(navController = navController, startDestination = AgendaRoute) {
+        composable<AgendaRoute> {
+            AgendaScreen(
+                onOpenEvent = { id -> navController.navigate(EditorRoute(eventId = id)) },
+                onNewEvent = { date -> navController.navigate(EditorRoute(date = date.toString())) },
+                bottomBar = bottomBar,
+            )
+        }
+        composable<MonthRoute> { PlaceholderScreen(Tab.MONTH, bottomBar) }
+        composable<FamilyRoute> { PlaceholderScreen(Tab.FAMILY, bottomBar) }
+        composable<EditorRoute> { entry ->
+            val route = entry.toRoute<EditorRoute>()
+            EventEditorScreen(
+                eventId = route.eventId,
+                date = route.date?.let { LocalDate.parse(it) },
+                onDone = { navController.popBackStack() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TabBar(navController: NavHostController) {
+    val entry by navController.currentBackStackEntryAsState()
+    val destination = entry?.destination
+    NavigationBar {
+        Tab.entries.forEach { tab ->
+            NavigationBarItem(
+                selected = destination?.hierarchy?.any { it.hasRoute(tab.route) } == true,
+                onClick = { navController.navigateToTab(tab) },
+                icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                label = { Text(stringResource(tab.label)) },
+            )
+        }
+    }
+}
+
+private fun NavHostController.navigateToTab(tab: Tab) {
+    val options: NavOptionsBuilder.() -> Unit = {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+    when (tab) {
+        Tab.AGENDA -> navigate(AgendaRoute, options)
+        Tab.MONTH -> navigate(MonthRoute, options)
+        Tab.FAMILY -> navigate(FamilyRoute, options)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlaceholderScreen(tab: Tab, bottomBar: @Composable () -> Unit) {
+    Scaffold(
+        topBar = { TopAppBar(title = { Text(stringResource(tab.label)) }) },
+        bottomBar = bottomBar,
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+            Text(
+                text = stringResource(R.string.placeholder_empty),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}

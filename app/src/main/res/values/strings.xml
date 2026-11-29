@@ -6,4 +6,55 @@
     <string name="nav_family">Family</string>
     <string name="action_new_event">New event</string>
     <string name="placeholder_empty">Nothing here yet</string>
+
+    <!-- People -->
+    <string name="member_me">Me</string>
+    <string name="member_everyone">Everyone</string>
+    <string name="filter_all">All</string>
+
+    <!-- First-run setup -->
+    <string name="setup_title">Set up your family</string>
+    <string name="setup_intro">Start with the people who share this calendar. Names stay on your family\'s phones.</string>
+    <string name="setup_family_name">Family name</string>
+    <string name="setup_family_name_default">Our family</string>
+    <string name="setup_my_name">Your name</string>
+    <string name="setup_partner_name">Partner\'s name (optional)</string>
+    <string name="setup_kid_name">Child\'s name (optional)</string>
+    <string name="setup_create">Create family</string>
+    <string name="default_calendar_name">Family</string>
+
+    <!-- Agenda -->
+    <string name="agenda_today">Today</string>
+    <string name="agenda_go_to_today">Go to today</string>
+    <string name="agenda_previous_week">Previous week</string>
+    <string name="agenda_next_week">Next week</string>
+    <string name="agenda_empty_week">Nothing planned this week</string>
+    <string name="all_day">All day</string>
+
+    <!-- Event editor -->
+    <string name="editor_edit_title">Edit event</string>
+    <string name="editor_save">Save</string>
+    <string name="editor_close">Close</string>
+    <string name="editor_delete">Delete</string>
+    <string name="editor_delete_question">Delete this event?</string>
+    <string name="editor_delete_explanation">It will also disappear from your family\'s other phones.</string>
+    <string name="editor_cancel">Cancel</string>
+    <string name="editor_ok">OK</string>
+    <string name="editor_title">Title</string>
+    <string name="editor_who">Who</string>
+    <string name="editor_starts">Starts</string>
+    <string name="editor_ends">Ends</string>
+    <string name="editor_location">Location</string>
+    <string name="editor_notes">Notes</string>
+    <string name="editor_deleted_elsewhere">This event was deleted on another phone.</string>
+    <string name="editor_not_found">This event no longer exists.</string>
+
+    <!-- Input problems -->
+    <string name="error_required">Required</string>
+    <string name="error_title_blank">Enter a title</string>
+    <string name="error_too_long">Too long</string>
+    <string name="error_end_before_start">Ends before it starts</string>
+    <string name="error_no_members">Choose at least one person</string>
+    <string name="error_date_out_of_range">Check the date</string>
+    <string name="error_generic">Something in this event needs fixing</string>
 </resources>
