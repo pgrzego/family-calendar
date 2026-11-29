@@ -1,0 +1,123 @@
+# Data model
+
+Every phone holds all entities in its local DB. After sync, the entities are identical on all phones. Field versions and merge rules are described in [sync.md](sync.md#clocks-and-merge-rules).
+
+## Conventions
+
+- **IDs** are random UUIDs (version 4), created on the device that creates the entity, and never reused.
+- **Common fields** on every synced entity: `id`, `createdAt` (UTC instant), `createdBy` (deviceId), `deleted` (tombstone flag). Deleted entities stay in the DB so the deletion reaches every phone.
+- **Field groups.** Some fields always change together and are versioned as one unit, so two phones can't produce an inconsistent mix (for example an end before the start). Groups are marked below.
+- **Instants** (`createdAt` and similar) are stored in UTC.
+- **Event times** are stored as local date-time plus an IANA time zone (for example `Europe/Warsaw`). A swimming lesson at 17:30 must stay at 17:30 across daylight-saving changes. All-day events store dates only, with an exclusive end date as in iCalendar.
+- **Member labels.** Members are stored with real names. The UI shows "Me" for the member linked to the current device.
+
+## Entities
+
+### Family (one row)
+
+| Field | Type | Notes |
+|---|---|---|
+| id | UUID | `familyId`; also present in every mailbox file |
+| name | text | For example "Our family" |
+
+### Member
+
+| Field | Type | Notes |
+|---|---|---|
+| id | UUID | |
+| name | text | Required, max 40 chars |
+| kind | enum | `ADULT`, `CHILD` |
+| colorSlot | int | Index into the member palette (blue, orange, magenta, …). "Everyone" uses the primary color. |
+| sortOrder | int | Order in chips and lists |
+
+The avatar initial is derived from `name`, not stored.
+
+### Device
+
+| Field | Type | Notes |
+|---|---|---|
+| id | text | `deviceId`: 128 random bits, base32 (26 chars) |
+| memberId | UUID | The adult using this phone |
+| label | text | For example "Pixel 9" (from `Build.MODEL`) |
+| pairedAt | instant | |
+| retired | bool | Set when the phone is removed. A retired id is never reused. |
+| storageKeyId | text | Access key ID (not the secret) of this phone's OVH S3 user, so the owner knows which key to delete if the phone is lost |
+
+Device rows are synced, so each phone knows the others (needed for cleanup and for "Partner's phone synced 10 min ago").
+
+### Calendar
+
+| Field | Type | Notes |
+|---|---|---|
+| id | UUID | |
+| name | text | "Family", "School 2026/27" |
+| kind | enum | `FAMILY` (v1), `ICS_SUBSCRIPTION` (v2) |
+| colorSlot | int? | Optional |
+| sourceUrl | text? | v2 subscriptions only |
+| ownerDeviceId | text? | v2: the device that refreshes the subscription |
+
+v1 has a single `FAMILY` calendar. Imported events go into it, with their origin kept in `Event.source`. Showing or hiding a calendar is a per-device preference and is not synced.
+
+### Event
+
+| Field | Type | Group | Notes |
+|---|---|---|---|
+| id | UUID | | |
+| calendarId | UUID | | |
+| title | text | | Required, max 200 chars |
+| allDay | bool | `when` | |
+| start | local date-time or date | `when` | `2026-12-03T17:30`, or `2026-12-05` when all-day |
+| end | local date-time or date | `when` | After `start`. Exclusive date for all-day events. |
+| timeZone | IANA id? | `when` | Null for all-day events. Defaults to the phone's zone. |
+| everyone | bool | `audience` | True = the whole family, including members added later |
+| memberIds | set of UUID | `audience` | Used when `everyone` is false. At least one member. |
+| location | text? | | Free text |
+| notes | text? | | Plain text, max 10,000 chars |
+| rrule | text? | `recurrence` | RFC 5545 RRULE, for example `FREQ=WEEKLY;BYDAY=TH;UNTIL=20270225T235959Z` |
+| exDates | list of local date-time | `recurrence` | Cancelled occurrences, by original start |
+| seriesId | UUID? | | Set on a changed single occurrence: the id of its series |
+| originalStart | local date-time? | | Set on a changed single occurrence: which occurrence it replaces |
+| source | object | | `{type, uid?, importedAt?}`. `type` is `MANUAL`, `PHONE_CALENDAR`, `ICS_FILE` or `ICS_SUBSCRIPTION`. `uid` is used to skip duplicates when importing again. |
+
+**Reminders** are personal and stored only on each phone; see [Local-only data](#local-only-data-never-synced).
+
+**Recurrence (v1 subset).** `FREQ` DAILY, WEEKLY (with `BYDAY`), MONTHLY (`BYMONTHDAY`, or `BYDAY` with an ordinal such as `2SA`), YEARLY; `INTERVAL`; `COUNT` or `UNTIL`. Occurrences are expanded locally for the visible range.
+
+- *Edit one occurrence*: create an override Event with `seriesId` and `originalStart`. It replaces that occurrence.
+- *Delete one occurrence*: add its original start to `exDates`.
+- *Edit this and following*: set `UNTIL` on the old series and create a new series from the chosen occurrence.
+
+### Attachment
+
+| Field | Type | Notes |
+|---|---|---|
+| id | UUID | |
+| eventId | UUID | |
+| fileName | text | As shown to the user |
+| mimeType | text | `application/pdf`, `image/jpeg`, `image/webp`, `image/png` |
+| sizeBytes | long | Plaintext size |
+| contentId | text | Keyed hash of the content (see [security.md](security.md#keys)); also the blob's name in the mailbox |
+
+Attachments are separate entities, not a list on the event, so two people can add files at the same time without overwriting each other. The same file attached twice is stored once (same `contentId`).
+
+Limits and processing:
+
+- Max 20 MB per file.
+- Photos are downscaled to 2560 px on the long edge and re-encoded (JPEG or WebP, quality ~85). GPS location is removed from photo metadata.
+- PDFs are stored unchanged.
+
+## Local-only data (never synced)
+
+- **Reminders**, per event and per phone. Each item is `{"minutesBefore": 120}` (timed events) or `{"daysBefore": 1, "at": "18:00"}` (all-day events), max 5 per event. For a repeating event they apply to every occurrence.
+- **Default reminders**, per phone: one default for timed events, one for all-day events, and which members' events get them (for example "events with me or Kid"). Applied to events that arrive from the other phone or from an import, until the user changes that event's reminders on this phone.
+- Reminders aren't synced, aren't in snapshots and aren't restored on a new phone; the defaults apply there again.
+- Per-device preferences: visible calendars, member filter, notification settings, theme.
+- Sync state: own `seq` counter, last applied `seq` per device, prepared bundles (see [sync.md](sync.md#push-uploading-own-changes)).
+- Attachment cache state (downloaded or not).
+- The wrapped family secret and this phone's storage access key (see [security.md](security.md#where-the-secret-lives-on-the-phone)).
+
+## Rules when applying ops
+
+- Unknown fields are ignored (forward compatibility within the same schema version).
+- Ops can arrive before the entity they refer to (for example an attachment before its event when there are three or more devices). They're applied anyway; the UI hides entities whose parent is missing or deleted.
+- Input validation (lengths, `end` after `start`, at least one member) happens in the UI before the op is created. Ops from other devices that break validation are still stored but shown as "needs attention" rather than dropped.

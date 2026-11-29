@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kalendarz rodzinny</string>
+    <string name="nav_agenda">Harmonogram</string>
+    <string name="nav_month">Miesiąc</string>
+    <string name="nav_family">Rodzina</string>
+    <string name="action_new_event">Nowe wydarzenie</string>
+    <string name="placeholder_empty">Na razie nic tu nie ma</string>
+</resources>

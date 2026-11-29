@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Security checks that must never pass silently (SEC-COD-8). -->
+<lint>
+    <issue id="TrustAllX509TrustManager" severity="fatal" />
+    <issue id="BadHostnameVerifier" severity="fatal" />
+    <issue id="SSLCertificateSocketFactoryCreateSocket" severity="fatal" />
+    <issue id="SSLCertificateSocketFactoryGetInsecure" severity="fatal" />
+    <issue id="InsecureBaseConfiguration" severity="fatal" />
+    <issue id="AcceptsUserCertificates" severity="fatal" />
+    <issue id="SetJavaScriptEnabled" severity="fatal" />
+    <issue id="ExportedReceiver" severity="fatal" />
+    <issue id="ExportedService" severity="fatal" />
+    <issue id="ExportedContentProvider" severity="fatal" />
+    <issue id="UnsafeIntentLaunch" severity="fatal" />
+    <issue id="HardcodedDebugMode" severity="fatal" />
+    <issue id="AllowBackup" severity="fatal" />
+    <issue id="SecureRandom" severity="fatal" />
+    <issue id="GetInstance" severity="fatal" />
+    <issue id="WorldReadableFiles" severity="fatal" />
+    <issue id="WorldWriteableFiles" severity="fatal" />
+</lint>

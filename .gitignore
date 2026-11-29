@@ -1,0 +1,19 @@
+# Build output
+.gradle/
+build/
+.kotlin/
+.cxx/
+captures/
+*.apk
+*.aab
+
+# IDE and OS
+.idea/
+*.iml
+.DS_Store
+local.properties
+
+# Secrets: never commit (SEC-COD-10)
+*.jks
+*.keystore
+*.env

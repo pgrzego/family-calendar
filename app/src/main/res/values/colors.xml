@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what XML needs before Compose draws; all other colors live in ui/theme. -->
+<resources>
+    <color name="window_background">#FFF4FBF9</color>
+    <color name="ic_launcher_background">#FF006A65</color>
+</resources>
