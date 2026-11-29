@@ -5,7 +5,7 @@ Every phone holds all entities in its local DB. After sync, the entities are ide
 ## Conventions
 
 - **IDs** are random UUIDs (version 4), created on the device that creates the entity, and never reused.
-- **Common fields** on every synced entity: `id`, `createdAt` (UTC instant), `createdBy` (deviceId), `deleted` (tombstone flag). Deleted entities stay in the DB so the deletion reaches every phone.
+- **Common fields** on every synced entity: `id`, `createdAt` (UTC instant), `createdBy` (deviceId), `deleted` (tombstone flag). The phone stamps `createdAt` and `createdBy` when the entity is first saved; edits never change them. `deleted` is set only by a delete op. Deleted entities stay in the DB so the deletion reaches every phone.
 - **Field groups.** Some fields always change together and are versioned as one unit, so two phones can't produce an inconsistent mix (for example an end before the start). Groups are marked below.
 - **Instants** (`createdAt` and similar) are stored in UTC.
 - **Event times** are stored as local date-time plus an IANA time zone (for example `Europe/Warsaw`). A swimming lesson at 17:30 must stay at 17:30 across daylight-saving changes. All-day events store dates only, with an exclusive end date as in iCalendar.
@@ -18,7 +18,7 @@ Every phone holds all entities in its local DB. After sync, the entities are ide
 | Field | Type | Notes |
 |---|---|---|
 | id | UUID | `familyId`; also present in every mailbox file |
-| name | text | For example "Our family" |
+| name | text | For example "Our family". Required, max 60 chars |
 
 ### Member
 
@@ -38,19 +38,18 @@ The avatar initial is derived from `name`, not stored.
 |---|---|---|
 | id | text | `deviceId`: 128 random bits, base32 (26 chars) |
 | memberId | UUID | The adult using this phone |
-| label | text | For example "Pixel 9" (from `Build.MODEL`) |
-| pairedAt | instant | |
+| label | text | For example "Pixel 9" (from `Build.MODEL`). Required, max 60 chars |
 | retired | bool | Set when the phone is removed. A retired id is never reused. |
 | storageKeyId | text | Access key ID (not the secret) of this phone's OVH S3 user, so the owner knows which key to delete if the phone is lost |
 
-Device rows are synced, so each phone knows the others (needed for cleanup and for "Partner's phone synced 10 min ago").
+The common `createdAt` field records when the phone was paired. Device rows are synced, so each phone knows the others (needed for cleanup and for "Partner's phone synced 10 min ago").
 
 ### Calendar
 
 | Field | Type | Notes |
 |---|---|---|
 | id | UUID | |
-| name | text | "Family", "School 2026/27" |
+| name | text | "Family", "School 2026/27". Required, max 60 chars |
 | kind | enum | `FAMILY` (v1), `ICS_SUBSCRIPTION` (v2) |
 | colorSlot | int? | Optional |
 | sourceUrl | text? | v2 subscriptions only |
@@ -66,15 +65,15 @@ v1 has a single `FAMILY` calendar. Imported events go into it, with their origin
 | calendarId | UUID | | |
 | title | text | | Required, max 200 chars |
 | allDay | bool | `when` | |
-| start | local date-time or date | `when` | `2026-12-03T17:30`, or `2026-12-05` when all-day |
+| start | local date-time or date | `when` | `2026-12-03T17:30`, or `2026-12-05` when all-day. Years 1800–2400. |
 | end | local date-time or date | `when` | After `start`. Exclusive date for all-day events. |
 | timeZone | IANA id? | `when` | Null for all-day events. Defaults to the phone's zone. |
 | everyone | bool | `audience` | True = the whole family, including members added later |
 | memberIds | set of UUID | `audience` | Used when `everyone` is false. At least one member. |
-| location | text? | | Free text |
+| location | text? | | Free text, max 500 chars |
 | notes | text? | | Plain text, max 10,000 chars |
-| rrule | text? | `recurrence` | RFC 5545 RRULE, for example `FREQ=WEEKLY;BYDAY=TH;UNTIL=20270225T235959Z` |
-| exDates | list of local date-time | `recurrence` | Cancelled occurrences, by original start |
+| rrule | text? | `recurrence` | RFC 5545 RRULE, for example `FREQ=WEEKLY;BYDAY=TH;UNTIL=20270225T235959Z`. Max 500 chars. The whole group is null for a single event. |
+| exDates | list of local date-time | `recurrence` | Cancelled occurrences, by original start (00:00 for all-day series). Max 1,000. |
 | seriesId | UUID? | | Set on a changed single occurrence: the id of its series |
 | originalStart | local date-time? | | Set on a changed single occurrence: which occurrence it replaces |
 | source | object | | `{type, uid?, importedAt?}`. `type` is `MANUAL`, `PHONE_CALENDAR`, `ICS_FILE` or `ICS_SUBSCRIPTION`. `uid` is used to skip duplicates when importing again. |
@@ -85,6 +84,7 @@ v1 has a single `FAMILY` calendar. Imported events go into it, with their origin
 
 - *Edit one occurrence*: create an override Event with `seriesId` and `originalStart`. It replaces that occurrence.
 - *Delete one occurrence*: add its original start to `exDates`.
+- *Delete the event*: also deletes its attachments (each with its own delete op, so their blobs can be cleaned up) and this phone's reminders for it.
 - *Edit this and following*: set `UNTIL` on the old series and create a new series from the chosen occurrence.
 
 ### Attachment
@@ -93,10 +93,10 @@ v1 has a single `FAMILY` calendar. Imported events go into it, with their origin
 |---|---|---|
 | id | UUID | |
 | eventId | UUID | |
-| fileName | text | As shown to the user |
+| fileName | text | As shown to the user; max 255 chars, no `/`, `\` or control characters. Never used to build a path. |
 | mimeType | text | `application/pdf`, `image/jpeg`, `image/webp`, `image/png` |
 | sizeBytes | long | Plaintext size |
-| contentId | text | Keyed hash of the content (see [security.md](security.md#keys)); also the blob's name in the mailbox |
+| contentId | text | Keyed hash of the content, 64 lowercase hex chars (see [security.md](security.md#keys)); also the blob's name in the mailbox |
 
 Attachments are separate entities, not a list on the event, so two people can add files at the same time without overwriting each other. The same file attached twice is stored once (same `contentId`).
 
@@ -115,6 +115,22 @@ Limits and processing:
 - Sync state: own `seq` counter, last applied `seq` per device, prepared bundles (see [sync.md](sync.md#push-uploading-own-changes)).
 - Attachment cache state (downloaded or not).
 - The wrapped family secret and this phone's storage access key (see [security.md](security.md#where-the-secret-lives-on-the-phone)).
+
+## Local storage
+
+Each phone keeps its copy in a Room database in app-private storage (`:data`, package `local`). All code goes through `LocalStore`; nothing else touches the tables.
+
+| Table | Contents |
+|---|---|
+| `synced_entity` | One row per synced entity, keyed by `(type, id)`. `fields` (JSON of every field and field group, unknown keys from newer versions included) and `versions` (JSON: field name → HLC) are the source of truth. The other columns are derived on every write, for queries only: `deleted`; `decodable` (false while the fields don't form a valid entity, for example an edit that arrived before the create op); `parent_id` (an attachment's event); for events `range_start`/`range_end` (epoch millis, widened by a day for all-day events so the filter works in every time zone) and `recurring`. |
+| `outbox` | Local ops waiting for the next bundle, in order |
+| `local_value` | Small local values: `device.id`, `hlc.last` (the clock survives restarts), later the sync cursors. Never secrets. |
+| `reminder_set` | This phone's reminders per event (JSON list). A missing row means the defaults apply. |
+
+- **Local edit**: validate, then in one transaction: load the row, compute the changed fields, take a new HLC, store the merged row, append the op to `outbox`, store `hlc.last`. Writes are serialised, so HLC order and outbox order always agree.
+- **Remote ops** (bundles, snapshots): the same per-field merge, in one transaction per bundle. The clock moves past every HLC it sees.
+- **Range queries** return single events whose stored range overlaps, plus every series that starts before the range ends. Series are expanded and exact overlap is checked in memory, in the phone's current zone.
+- Schema changes ship with a migration and a migration test; exported schemas are committed in `data/schemas`.
 
 ## Rules when applying ops
 

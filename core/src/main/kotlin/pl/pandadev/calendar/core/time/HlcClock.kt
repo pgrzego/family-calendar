@@ -11,6 +11,10 @@ public class HlcClock(
     private val clock: Clock,
     private var last: Hlc? = null,
 ) {
+    /** The greatest timestamp issued or received so far; stored so the clock survives restarts. */
+    public val latest: Hlc?
+        @Synchronized get() = last
+
     /** A new timestamp, always greater than every timestamp issued or received before. */
     @Synchronized
     public fun now(): Hlc {

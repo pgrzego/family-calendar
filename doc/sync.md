@@ -61,7 +61,7 @@ Before encryption, a bundle is gzip-compressed UTF-8 JSON:
 ```
 
 - One op = one entity, any number of fields or field groups, one HLC.
-- A new entity is an op that sets all its fields plus `createdAt` and `createdBy`.
+- A new entity is an op that sets all its fields plus `createdAt` and `createdBy`, but not `deleted`. Only a delete op (or a v2 restore) sets `deleted`, which is what makes it sticky.
 - Bundles are capped at 500 ops or 1 MB; a large import is split into several bundles.
 
 ### Device state content

@@ -1,0 +1,62 @@
+package pl.pandadev.calendar.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+import pl.pandadev.calendar.core.model.EntityType
+
+@Dao
+internal interface EntityDao {
+    @Query("SELECT * FROM synced_entity WHERE type = :type AND id = :id")
+    suspend fun find(type: EntityType, id: String): EntityRow?
+
+    @Upsert
+    suspend fun upsert(row: EntityRow)
+
+    @Query("SELECT * FROM synced_entity WHERE type = :type AND parent_id = :parentId AND deleted = 0")
+    suspend fun liveChildren(type: EntityType, parentId: String): List<EntityRow>
+
+    @Query("SELECT * FROM synced_entity WHERE type = :type AND deleted = 0 AND decodable = 1")
+    fun observeVisible(type: EntityType): Flow<List<EntityRow>>
+
+    @Query(
+        "SELECT * FROM synced_entity WHERE type = :type AND deleted = 0 AND decodable = 1 " +
+            "AND range_start < :toMillis AND (recurring = 1 OR range_end > :fromMillis)",
+    )
+    fun observeVisibleInRange(type: EntityType, fromMillis: Long, toMillis: Long): Flow<List<EntityRow>>
+
+    @Query("SELECT * FROM synced_entity WHERE type = :type AND parent_id = :parentId AND deleted = 0 AND decodable = 1")
+    fun observeVisibleChildren(type: EntityType, parentId: String): Flow<List<EntityRow>>
+}
+
+@Dao
+internal interface OutboxDao {
+    @Insert
+    suspend fun insert(row: OutboxRow)
+
+    @Query("SELECT * FROM outbox ORDER BY position")
+    suspend fun all(): List<OutboxRow>
+}
+
+@Dao
+internal interface LocalValueDao {
+    @Query("SELECT content FROM local_value WHERE name = :name")
+    suspend fun get(name: String): String?
+
+    @Upsert
+    suspend fun put(row: LocalValueRow)
+}
+
+@Dao
+internal interface ReminderDao {
+    @Query("SELECT * FROM reminder_set WHERE event_id = :eventId")
+    suspend fun find(eventId: String): ReminderSetRow?
+
+    @Upsert
+    suspend fun upsert(row: ReminderSetRow)
+
+    @Query("DELETE FROM reminder_set WHERE event_id = :eventId")
+    suspend fun delete(eventId: String)
+}
