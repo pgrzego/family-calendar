@@ -30,6 +30,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlin.reflect.KClass
 import kotlinx.serialization.Serializable
 import pl.pandadev.calendar.R
@@ -45,9 +46,12 @@ data object MonthRoute
 @Serializable
 data object FamilyRoute
 
-/** Edits [eventId], or creates a new event on [date] (ISO `yyyy-MM-dd`) when [eventId] is null. */
+/**
+ * Edits [eventId] (at [occurrence], the ISO original start, for a repeating event), or creates a
+ * new event on [date] (ISO `yyyy-MM-dd`) when [eventId] is null.
+ */
 @Serializable
-data class EditorRoute(val eventId: String? = null, val date: String? = null)
+data class EditorRoute(val eventId: String? = null, val date: String? = null, val occurrence: String? = null)
 
 private enum class Tab(
     @param:StringRes val label: Int,
@@ -67,7 +71,9 @@ fun MainNavigation() {
     NavHost(navController = navController, startDestination = AgendaRoute) {
         composable<AgendaRoute> {
             AgendaScreen(
-                onOpenEvent = { id -> navController.navigate(EditorRoute(eventId = id)) },
+                onOpenEvent = { id, occurrence ->
+                    navController.navigate(EditorRoute(eventId = id, occurrence = occurrence?.toString()))
+                },
                 onNewEvent = { date -> navController.navigate(EditorRoute(date = date.toString())) },
                 bottomBar = bottomBar,
             )
@@ -79,6 +85,7 @@ fun MainNavigation() {
             EventEditorScreen(
                 eventId = route.eventId,
                 date = route.date?.let { LocalDate.parse(it) },
+                occurrence = route.occurrence?.let { LocalDateTime.parse(it) },
                 onDone = { navController.popBackStack() },
             )
         }

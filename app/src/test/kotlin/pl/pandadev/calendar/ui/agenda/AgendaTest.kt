@@ -10,6 +10,7 @@ import org.junit.Test
 import pl.pandadev.calendar.core.model.Audience
 import pl.pandadev.calendar.core.model.Event
 import pl.pandadev.calendar.core.model.EventTime
+import pl.pandadev.calendar.core.model.Recurrence
 
 class AgendaTest {
     private val warsaw = ZoneId.of("Europe/Warsaw")
@@ -99,6 +100,18 @@ class AgendaTest {
         val days = Agenda.week(listOf(timed("late", "2026-12-03T22:00", "2026-12-04T00:00")), monday, warsaw, null)
         assertEquals(listOf(date("2026-12-03")), days.map { it.date })
         assertEquals(LocalTime.MIDNIGHT, days.single().items.single().end)
+    }
+
+    @Test
+    fun repeatingEventsShowEveryOccurrence() {
+        val swimming = timed("swimming", "2026-11-05T17:30", "2026-11-05T18:30", Audience.of(setOf(kid)))
+            .copy(recurrence = Recurrence("FREQ=WEEKLY;BYDAY=TU,TH"))
+        val days = Agenda.week(listOf(swimming), monday, warsaw, memberFilter = kid)
+        assertEquals(listOf(date("2026-12-01"), date("2026-12-03")), days.map { it.date })
+        val item = days[1].items.single()
+        assertEquals(LocalDateTime.parse("2026-12-03T17:30"), item.originalStart)
+        assertEquals(true, item.repeats)
+        assertEquals(emptyList<AgendaDay>(), Agenda.week(listOf(swimming), monday, warsaw, memberFilter = me))
     }
 
     @Test

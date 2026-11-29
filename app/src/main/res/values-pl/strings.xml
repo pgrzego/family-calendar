@@ -57,4 +57,104 @@
     <string name="error_no_members">Wybierz co najmniej jedną osobę</string>
     <string name="error_date_out_of_range">Sprawdź datę</string>
     <string name="error_generic">Coś w tym wydarzeniu wymaga poprawy</string>
+
+    <!-- Repeating events -->
+    <string name="agenda_repeats">Powtarza się</string>
+    <string name="repeat_title">Powtarzanie</string>
+    <string name="repeat_none">Nie powtarza się</string>
+    <string name="repeat_custom">Niestandardowe powtarzanie</string>
+    <string name="repeat_option_daily">Codziennie</string>
+    <string name="repeat_option_weekly">Co tydzień</string>
+    <string name="repeat_option_monthly">Co miesiąc</string>
+    <string name="repeat_option_yearly">Co roku</string>
+    <string name="repeat_every">Co</string>
+    <string name="repeat_on_day">Dnia %1$d</string>
+    <string name="repeat_on_weekday">%1$s %2$s miesiąca</string>
+    <string name="repeat_ends">Koniec</string>
+    <string name="repeat_never">Nigdy</string>
+    <string name="repeat_on_date">Dnia %1$s</string>
+    <string name="repeat_after">Po</string>
+    <string name="repeat_fewer">Mniej</string>
+    <string name="repeat_more">Więcej</string>
+    <string name="repeat_until">%1$s, do %2$s</string>
+    <string-array name="repeat_ordinals">
+        <item>1.</item>
+        <item>2.</item>
+        <item>3.</item>
+        <item>4.</item>
+        <item>ost.</item>
+    </string-array>
+    <plurals name="repeat_daily">
+        <item quantity="one">Codziennie</item>
+        <item quantity="few">Co %1$d dni</item>
+        <item quantity="many">Co %1$d dni</item>
+        <item quantity="other">Co %1$d dnia</item>
+    </plurals>
+    <plurals name="repeat_weekly">
+        <item quantity="one">Co tydzień: %2$s</item>
+        <item quantity="few">Co %1$d tygodnie: %2$s</item>
+        <item quantity="many">Co %1$d tygodni: %2$s</item>
+        <item quantity="other">Co %1$d tygodnia: %2$s</item>
+    </plurals>
+    <plurals name="repeat_monthly_day">
+        <item quantity="one">Co miesiąc, dnia %2$d</item>
+        <item quantity="few">Co %1$d miesiące, dnia %2$d</item>
+        <item quantity="many">Co %1$d miesięcy, dnia %2$d</item>
+        <item quantity="other">Co %1$d miesiąca, dnia %2$d</item>
+    </plurals>
+    <plurals name="repeat_monthly_weekday">
+        <item quantity="one">Co miesiąc: %2$s %3$s miesiąca</item>
+        <item quantity="few">Co %1$d miesiące: %2$s %3$s miesiąca</item>
+        <item quantity="many">Co %1$d miesięcy: %2$s %3$s miesiąca</item>
+        <item quantity="other">Co %1$d miesiąca: %2$s %3$s miesiąca</item>
+    </plurals>
+    <plurals name="repeat_yearly">
+        <item quantity="one">Co roku, %2$s</item>
+        <item quantity="few">Co %1$d lata, %2$s</item>
+        <item quantity="many">Co %1$d lat, %2$s</item>
+        <item quantity="other">Co %1$d roku, %2$s</item>
+    </plurals>
+    <plurals name="repeat_count">
+        <item quantity="one">%1$s, jeden raz</item>
+        <item quantity="few">%1$s, %2$d razy</item>
+        <item quantity="many">%1$s, %2$d razy</item>
+        <item quantity="other">%1$s, %2$d razy</item>
+    </plurals>
+    <plurals name="repeat_unit_days">
+        <item quantity="one">dzień</item>
+        <item quantity="few">dni</item>
+        <item quantity="many">dni</item>
+        <item quantity="other">dnia</item>
+    </plurals>
+    <plurals name="repeat_unit_weeks">
+        <item quantity="one">tydzień</item>
+        <item quantity="few">tygodnie</item>
+        <item quantity="many">tygodni</item>
+        <item quantity="other">tygodnia</item>
+    </plurals>
+    <plurals name="repeat_unit_months">
+        <item quantity="one">miesiąc</item>
+        <item quantity="few">miesiące</item>
+        <item quantity="many">miesięcy</item>
+        <item quantity="other">miesiąca</item>
+    </plurals>
+    <plurals name="repeat_unit_years">
+        <item quantity="one">rok</item>
+        <item quantity="few">lata</item>
+        <item quantity="many">lat</item>
+        <item quantity="other">roku</item>
+    </plurals>
+    <plurals name="repeat_unit_times">
+        <item quantity="one">raz</item>
+        <item quantity="few">razy</item>
+        <item quantity="many">razy</item>
+        <item quantity="other">razy</item>
+    </plurals>
+    <string name="scope_title_save">Zapisz wydarzenie cykliczne</string>
+    <string name="scope_title_delete">Usuń wydarzenie cykliczne</string>
+    <string name="scope_this">To wydarzenie</string>
+    <string name="scope_following">To i następne</string>
+    <string name="scope_all">Wszystkie</string>
+    <string name="scope_exceptions_note">Zmiany wprowadzone w pojedynczych wydarzeniach z tej serii zostaną utracone.</string>
+    <string name="error_recurrence">Sprawdź ustawienia powtarzania</string>
 </resources>

@@ -57,4 +57,82 @@
     <string name="error_no_members">Choose at least one person</string>
     <string name="error_date_out_of_range">Check the date</string>
     <string name="error_generic">Something in this event needs fixing</string>
+
+    <!-- Repeating events -->
+    <string name="agenda_repeats">Repeats</string>
+    <string name="repeat_title">Repeat</string>
+    <string name="repeat_none">Does not repeat</string>
+    <string name="repeat_custom">Custom repeat</string>
+    <string name="repeat_option_daily">Daily</string>
+    <string name="repeat_option_weekly">Weekly</string>
+    <string name="repeat_option_monthly">Monthly</string>
+    <string name="repeat_option_yearly">Yearly</string>
+    <string name="repeat_every">Every</string>
+    <string name="repeat_on_day">On day %1$d</string>
+    <string name="repeat_on_weekday">On the %1$s %2$s</string>
+    <string name="repeat_ends">Ends</string>
+    <string name="repeat_never">Never</string>
+    <string name="repeat_on_date">On %1$s</string>
+    <string name="repeat_after">After</string>
+    <string name="repeat_fewer">Fewer</string>
+    <string name="repeat_more">More</string>
+    <string name="repeat_until">%1$s, until %2$s</string>
+    <string-array name="repeat_ordinals">
+        <item>first</item>
+        <item>second</item>
+        <item>third</item>
+        <item>fourth</item>
+        <item>last</item>
+    </string-array>
+    <plurals name="repeat_daily">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <plurals name="repeat_weekly">
+        <item quantity="one">Every week on %2$s</item>
+        <item quantity="other">Every %1$d weeks on %2$s</item>
+    </plurals>
+    <plurals name="repeat_monthly_day">
+        <item quantity="one">Every month on day %2$d</item>
+        <item quantity="other">Every %1$d months on day %2$d</item>
+    </plurals>
+    <plurals name="repeat_monthly_weekday">
+        <item quantity="one">Every month on the %2$s %3$s</item>
+        <item quantity="other">Every %1$d months on the %2$s %3$s</item>
+    </plurals>
+    <plurals name="repeat_yearly">
+        <item quantity="one">Every year on %2$s</item>
+        <item quantity="other">Every %1$d years on %2$s</item>
+    </plurals>
+    <plurals name="repeat_count">
+        <item quantity="one">%1$s, once</item>
+        <item quantity="other">%1$s, %2$d times</item>
+    </plurals>
+    <plurals name="repeat_unit_days">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="repeat_unit_weeks">
+        <item quantity="one">week</item>
+        <item quantity="other">weeks</item>
+    </plurals>
+    <plurals name="repeat_unit_months">
+        <item quantity="one">month</item>
+        <item quantity="other">months</item>
+    </plurals>
+    <plurals name="repeat_unit_years">
+        <item quantity="one">year</item>
+        <item quantity="other">years</item>
+    </plurals>
+    <plurals name="repeat_unit_times">
+        <item quantity="one">time</item>
+        <item quantity="other">times</item>
+    </plurals>
+    <string name="scope_title_save">Save repeating event</string>
+    <string name="scope_title_delete">Delete repeating event</string>
+    <string name="scope_this">This event</string>
+    <string name="scope_following">This and following events</string>
+    <string name="scope_all">All events</string>
+    <string name="scope_exceptions_note">Changes made to single events in this series will be lost.</string>
+    <string name="error_recurrence">Check the repeat settings</string>
 </resources>

@@ -26,7 +26,7 @@ internal data class EntityRow(
     val deleted: Boolean,
     /** False while the fields don't form a valid entity (for example an edit that arrived before the create). */
     val decodable: Boolean,
-    /** The event of an attachment; null for other types. */
+    /** The event of an attachment, or the series of a changed single occurrence; otherwise null. */
     @ColumnInfo(name = "parent_id") val parentId: String?,
     /** Events only: a span in epoch millis that contains the first occurrence in every time zone. */
     @ColumnInfo(name = "range_start") val rangeStart: Long?,

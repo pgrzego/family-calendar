@@ -80,12 +80,19 @@ v1 has a single `FAMILY` calendar. Imported events go into it, with their origin
 
 **Reminders** are personal and stored only on each phone; see [Local-only data](#local-only-data-never-synced).
 
-**Recurrence (v1 subset).** `FREQ` DAILY, WEEKLY (with `BYDAY`), MONTHLY (`BYMONTHDAY`, or `BYDAY` with an ordinal such as `2SA`), YEARLY; `INTERVAL`; `COUNT` or `UNTIL`. Occurrences are expanded locally for the visible range.
+**Recurrence (v1 subset).** `FREQ` DAILY, WEEKLY (with `BYDAY`), MONTHLY (`BYMONTHDAY`, or `BYDAY` with an ordinal such as `2SA`), YEARLY (optionally with `BYMONTH`); `INTERVAL`; `COUNT` or `UNTIL` (a date for all-day series, a UTC date-time for timed ones); `WKST`. Any other rule part makes the rule unreadable: the event is then shown once, at its start, and can't be saved from this app. Occurrences are expanded locally for the visible range, in the event's own time, so 17:30 stays 17:30 across daylight-saving changes. `DTSTART` counts as the first occurrence, as in RFC 5545.
 
-- *Edit one occurrence*: create an override Event with `seriesId` and `originalStart`. It replaces that occurrence.
-- *Delete one occurrence*: add its original start to `exDates`.
-- *Delete the event*: also deletes its attachments (each with its own delete op, so their blobs can be cleaned up) and this phone's reminders for it.
-- *Edit this and following*: set `UNTIL` on the old series and create a new series from the chosen occurrence.
+The editor offers daily, weekly (on one or more weekdays), monthly (on the day of the month, or on the nth weekday such as the second Saturday) and yearly, every N periods, ending never, on a date or after N times. Weekdays, days of the month and dates follow the start date unless chosen otherwise, so moving a weekly event from Thursday to Friday moves the series to Fridays. A rule the editor can't show is kept as written unless another option is chosen.
+
+Changing an occurrence asks which occurrences the change applies to:
+
+- *This event*: create an override Event with `seriesId` and `originalStart`. It replaces that occurrence. Not offered when the repeat itself changes.
+- *This and following*: set `UNTIL` on the old series (just before the occurrence, replacing `COUNT`) and create a new series from the chosen occurrence, with the rest of the count. From the first occurrence this is the same as *All events*.
+- *All events*: change the series; a new time moves the whole series by the same amount.
+- If the time changes in the last two cases, the affected cancelled dates and overrides are dropped, because their dates no longer match (the dialog says so). Otherwise they move to the new series.
+- *Delete one occurrence*: add its original start to `exDates` (and delete its override, if any). *Delete this and following*: end the series before it. *Delete all*: delete the series.
+- *Delete an event*: also deletes its attachments (each with its own delete op, so their blobs can be cleaned up), the overrides of a series, and this phone's reminders for them.
+- Editing an override changes only that occurrence; deleting it also cancels the occurrence in its series.
 
 ### Attachment
 
@@ -122,7 +129,7 @@ Each phone keeps its copy in a Room database in app-private storage (`:data`, pa
 
 | Table | Contents |
 |---|---|
-| `synced_entity` | One row per synced entity, keyed by `(type, id)`. `fields` (JSON of every field and field group, unknown keys from newer versions included) and `versions` (JSON: field name → HLC) are the source of truth. The other columns are derived on every write, for queries only: `deleted`; `decodable` (false while the fields don't form a valid entity, for example an edit that arrived before the create op); `parent_id` (an attachment's event); for events `range_start`/`range_end` (epoch millis, widened by a day for all-day events so the filter works in every time zone) and `recurring`. |
+| `synced_entity` | One row per synced entity, keyed by `(type, id)`. `fields` (JSON of every field and field group, unknown keys from newer versions included) and `versions` (JSON: field name → HLC) are the source of truth. The other columns are derived on every write, for queries only: `deleted`; `decodable` (false while the fields don't form a valid entity, for example an edit that arrived before the create op); `parent_id` (an attachment's event, or an override's series); for events `range_start`/`range_end` (epoch millis, widened by a day for all-day events so the filter works in every time zone) and `recurring`. |
 | `outbox` | Local ops waiting for the next bundle, in order |
 | `local_value` | Small local values: `device.id`, `hlc.last` (the clock survives restarts), `member.me` (the member who uses this phone, shown as "Me"; set at family setup), later the sync cursors. Never secrets. |
 | `reminder_set` | This phone's reminders per event (JSON list). A missing row means the defaults apply. |

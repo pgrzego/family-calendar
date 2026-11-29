@@ -32,4 +32,4 @@ UI design: [Family Calendar App canvas](https://claude.ai/artifact/JdZZ8XLTcNty9
 
 ## Status
 
-Draft 0.7, 29 November 2026: first screens (family setup, agenda, event editor) on top of the local database; [data-model.md](data-model.md#local-storage) describes the local storage. Working name in identifiers: `famcal`.
+Draft 0.8, 29 November 2026: repeating events (repeat options, this / following / all edits); first screens (family setup, agenda, event editor) on top of the local database; [data-model.md](data-model.md#local-storage) describes the local storage. Working name in identifiers: `famcal`.

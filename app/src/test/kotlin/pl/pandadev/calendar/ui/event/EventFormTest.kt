@@ -14,6 +14,7 @@ import pl.pandadev.calendar.core.model.Event
 import pl.pandadev.calendar.core.model.EventSource
 import pl.pandadev.calendar.core.model.EventSourceType
 import pl.pandadev.calendar.core.model.EventTime
+import pl.pandadev.calendar.core.model.Frequency
 import pl.pandadev.calendar.core.model.Recurrence
 
 class EventFormTest {
@@ -95,6 +96,49 @@ class EventFormTest {
         assertEquals(setOf(me), both.toggleMember(kid).memberIds)
         assertTrue(both.withEveryone().everyone)
         assertTrue(both.withEveryone().memberIds.isEmpty())
+    }
+
+    @Test
+    fun occurrenceOfASeriesIsShownAtItsOwnDate() {
+        val series = Event(
+            id = "6f1c2a0e-0000-4000-8000-000000000010",
+            calendarId = "calendar",
+            title = "Swimming",
+            time = EventTime.Timed(
+                LocalDateTime.parse("2026-12-03T17:30"),
+                LocalDateTime.parse("2026-12-03T18:30"),
+                warsaw,
+            ),
+            audience = Audience.of(setOf(kid)),
+            recurrence = Recurrence("FREQ=WEEKLY;BYDAY=TH;UNTIL=20270225T225959Z"),
+        )
+        val form = EventForm.from(series, warsaw, occurrenceStart = LocalDateTime.parse("2026-12-17T17:30"))
+        assertEquals(LocalDate.parse("2026-12-17"), form.startDate)
+        assertEquals(LocalDate.parse("2026-12-17"), form.endDate)
+        assertEquals(Repeat(Frequency.WEEKLY, end = RepeatEnd.OnDate(LocalDate.parse("2027-02-25"))), form.repeat)
+        // Unchanged repeat options keep the stored rule exactly as written.
+        assertEquals(series.recurrence, form.toEvent(series, "unused", "unused").recurrence)
+        // Moving the start to a Friday moves a weekly series to Fridays.
+        val friday = form.withStartDate(LocalDate.parse("2026-12-18")).toEvent(series, "unused", "unused")
+        assertEquals("FREQ=WEEKLY;BYDAY=FR;UNTIL=20270225T225959Z", friday.recurrence?.rrule)
+    }
+
+    @Test
+    fun customRulesAreKeptUntilReplaced() {
+        val imported = Event(
+            id = "6f1c2a0e-0000-4000-8000-000000000011",
+            calendarId = "calendar",
+            title = "Mother's Day",
+            time = EventTime.AllDay(LocalDate.parse("2027-05-30"), LocalDate.parse("2027-05-31")),
+            audience = Audience.EVERYONE,
+            recurrence = Recurrence("FREQ=YEARLY;BYMONTH=5;BYDAY=-1SU"),
+        )
+        val form = EventForm.from(imported, warsaw)
+        assertEquals(null, form.repeat)
+        assertEquals("FREQ=YEARLY;BYMONTH=5;BYDAY=-1SU", form.toEvent(imported, "unused", "unused").recurrence?.rrule)
+        val yearly = form.withRepeat(Repeat(Frequency.YEARLY)).toEvent(imported, "unused", "unused")
+        assertEquals("FREQ=YEARLY", yearly.recurrence?.rrule)
+        assertEquals(null, form.withRepeat(null).toEvent(imported, "unused", "unused").recurrence)
     }
 
     @Test

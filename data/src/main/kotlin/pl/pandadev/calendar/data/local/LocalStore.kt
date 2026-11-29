@@ -61,17 +61,22 @@ class LocalStore internal constructor(
     suspend fun save(entity: SyncedEntity): SaveResult = saveAll(listOf(entity))
 
     /**
-     * Saves several entities in one transaction, for example everything created on first launch.
-     * Nothing is stored if any of them is invalid. [myMemberId], if given, records in the same
-     * transaction which member uses this phone (local only).
+     * Saves several entities and deletes events in one transaction, for example everything created
+     * on first launch, or a split repeating event. Nothing is stored if any entity is invalid.
+     * [myMemberId], if given, records in the same transaction which member uses this phone.
      */
-    suspend fun saveAll(entities: List<SyncedEntity>, myMemberId: String? = null): SaveResult {
+    suspend fun saveAll(
+        entities: List<SyncedEntity>,
+        myMemberId: String? = null,
+        deleteEventIds: List<String> = emptyList(),
+    ): SaveResult {
         val problems = entities.flatMap { Validation.problems(it) }.distinct()
         if (problems.isNotEmpty()) return SaveResult.Invalid(problems)
         return writeMutex.withLock {
             val identity = identityLocked()
             db.withTransaction {
-                val results = entities.map { saveLocked(identity, it) }
+                val results = entities.map { saveLocked(identity, it) } +
+                    deleteEventIds.map { deleteLocked(identity, EntityType.EVENT, it) }
                 if (myMemberId != null) db.localValues().put(LocalValueRow(KEY_MY_MEMBER, myMemberId))
                 when {
                     SaveResult.Deleted in results -> SaveResult.Deleted
@@ -87,30 +92,17 @@ class LocalStore internal constructor(
 
     /**
      * Marks an entity as deleted. It stays in the DB so the deletion reaches the other phones.
-     * Deleting an event also deletes its attachments (so their files can be cleaned up) and this
-     * phone's reminders for it.
+     * Deleting an event also deletes its attachments (so their files can be cleaned up), the
+     * changed single occurrences of a repeating event, and this phone's reminders for them.
      */
     suspend fun delete(type: EntityType, id: String): SaveResult = writeMutex.withLock {
         val identity = identityLocked()
-        db.withTransaction {
-            val current = loadState(type, id)
-            when {
-                current.isEmpty -> SaveResult.NotFound
-                current.deleted -> SaveResult.Unchanged
-                else -> {
-                    writeLocalOp(current, Op(identity.hlc.now(), type, id, FieldState.DELETE_SET))
-                    if (type == EntityType.EVENT) {
-                        for (row in db.entities().liveChildren(EntityType.ATTACHMENT, id)) {
-                            val attachment = stateOf(row)
-                            writeLocalOp(attachment, Op(identity.hlc.now(), row.type, row.id, FieldState.DELETE_SET))
-                        }
-                        db.reminders().delete(id)
-                    }
-                    SaveResult.Saved
-                }
-            }
-        }
+        db.withTransaction { deleteLocked(identity, type, id) }
     }
+
+    /** The changed single occurrences (overrides) of a repeating event that aren't deleted. */
+    suspend fun overrides(seriesId: String): List<Event> =
+        db.entities().liveChildren(EntityType.EVENT, seriesId).mapNotNull { decode(EntityKind.EVENT, it) }
 
     /** The entity, deleted or not; null if it doesn't exist here or is incomplete. */
     suspend fun <T : SyncedEntity> get(kind: EntityKind<T>, id: String): T? =
@@ -198,6 +190,24 @@ class LocalStore internal constructor(
     }
 
     /** Must run inside a transaction. */
+    private suspend fun deleteLocked(identity: Identity, type: EntityType, id: String): SaveResult {
+        val current = loadState(type, id)
+        if (current.isEmpty) return SaveResult.NotFound
+        if (current.deleted) return SaveResult.Unchanged
+        writeLocalOp(current, Op(identity.hlc.now(), type, id, FieldState.DELETE_SET))
+        if (type == EntityType.EVENT) {
+            for (row in db.entities().liveChildren(EntityType.ATTACHMENT, id)) {
+                writeLocalOp(stateOf(row), Op(identity.hlc.now(), row.type, row.id, FieldState.DELETE_SET))
+            }
+            for (row in db.entities().liveChildren(EntityType.EVENT, id)) {
+                deleteLocked(identity, EntityType.EVENT, row.id)
+            }
+            db.reminders().delete(id)
+        }
+        return SaveResult.Saved
+    }
+
+    /** Must run inside a transaction. */
     private suspend fun writeLocalOp(current: FieldState, op: Op) {
         db.entities().upsert(rowOf(op.type, op.id, current.apply(op)))
         db.outbox().insert(OutboxRow(op = EntityCodec.encodeOp(op)))
@@ -228,7 +238,7 @@ class LocalStore internal constructor(
             versions = EntityCodec.encodeVersions(state.versions),
             deleted = state.deleted,
             decodable = entity != null && (event == null || range != null),
-            parentId = (entity as? Attachment)?.eventId,
+            parentId = (entity as? Attachment)?.eventId ?: event?.seriesId,
             rangeStart = range?.first,
             rangeEnd = range?.second,
             recurring = event?.recurrence != null,

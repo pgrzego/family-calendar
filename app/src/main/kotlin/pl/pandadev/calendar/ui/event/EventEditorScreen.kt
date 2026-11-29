@@ -2,6 +2,7 @@ package pl.pandadev.calendar.ui.event
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,10 +46,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.Locale
 import pl.pandadev.calendar.R
@@ -67,14 +70,15 @@ private const val MILLIS_PER_DAY = 86_400_000L
 /** Create or edit an event (design: "New event"). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EventEditorScreen(eventId: String?, date: LocalDate?, onDone: () -> Unit) {
+fun EventEditorScreen(eventId: String?, date: LocalDate?, occurrence: LocalDateTime?, onDone: () -> Unit) {
     val viewModel = containerViewModel {
-        EventEditorViewModel(it.localStore, it.ids, it.clock, it::zone, eventId, date)
+        EventEditorViewModel(it.localStore, it.ids, it.clock, it::zone, eventId, date, occurrence)
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val locale = currentLocale()
     var picker by rememberSaveable { mutableStateOf<Picker?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var editingRepeat by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.finished) {
         if (state.finished) onDone()
@@ -93,7 +97,16 @@ fun EventEditorScreen(eventId: String?, date: LocalDate?, onDone: () -> Unit) {
                 },
                 actions = {
                     if (!state.isNew && state.form != null && state.message == null) {
-                        IconButton(onClick = { confirmDelete = true }) {
+                        // For a repeating event, the choice of occurrences is the confirmation.
+                        IconButton(
+                            onClick = {
+                                if (state.isSeries) {
+                                    viewModel.delete()
+                                } else {
+                                    confirmDelete = true
+                                }
+                            },
+                        ) {
                             Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.editor_delete))
                         }
                     }
@@ -112,7 +125,15 @@ fun EventEditorScreen(eventId: String?, date: LocalDate?, onDone: () -> Unit) {
         val contentModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
         when {
             message != null -> MessageBox(message, contentModifier)
-            form != null -> EditorFields(form, state, locale, viewModel::edit, { picker = it }, contentModifier)
+            form != null -> EditorFields(
+                form = form,
+                state = state,
+                locale = locale,
+                onEdit = viewModel::edit,
+                onPick = { picker = it },
+                onEditRepeat = { editingRepeat = true },
+                modifier = contentModifier,
+            )
         }
     }
 
@@ -135,6 +156,23 @@ fun EventEditorScreen(eventId: String?, date: LocalDate?, onDone: () -> Unit) {
                 onDismiss = { picker = null },
             )
         }
+    }
+
+    if (editingRepeat && form != null) {
+        RepeatDialog(
+            initial = form.repeat,
+            start = form.startDate,
+            locale = locale,
+            onPick = { repeat ->
+                viewModel.edit { it.withRepeat(repeat) }
+                editingRepeat = false
+            },
+            onDismiss = { editingRepeat = false },
+        )
+    }
+
+    state.seriesPrompt?.let { prompt ->
+        ScopeDialog(prompt = prompt, onPick = viewModel::chooseScope, onDismiss = viewModel::dismissSeriesPrompt)
     }
 
     if (confirmDelete) {
@@ -165,6 +203,7 @@ private fun EditorFields(
     locale: Locale,
     onEdit: ((EventForm) -> EventForm) -> Unit,
     onPick: (Picker) -> Unit,
+    onEditRepeat: () -> Unit,
     modifier: Modifier,
 ) {
     fun shown(vararg problems: Problem): Problem? =
@@ -233,6 +272,17 @@ private fun EditorFields(
             onTime = { onPick(Picker.END_TIME) },
         )
         shown(Problem.END_NOT_AFTER_START, Problem.DATE_OUT_OF_RANGE)?.let { ErrorText(problemText(it)) }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onEditRepeat)
+                .padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FieldIcon(R.drawable.ic_repeat)
+            Text(repeatSummary(form, locale), style = MaterialTheme.typography.bodyLarge)
+        }
+        shown(Problem.RECURRENCE_INVALID)?.let { ErrorText(problemText(it)) }
 
         val locationProblem = shown(Problem.LOCATION_TOO_LONG)
         OutlinedTextField(
@@ -319,7 +369,7 @@ private fun MessageBox(message: EditorMessage, modifier: Modifier) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DatePickerFor(initial: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+internal fun DatePickerFor(initial: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
     val pickerState = rememberDatePickerState(initialSelectedDateMillis = initial.toEpochDay() * MILLIS_PER_DAY)
     DatePickerDialog(
         onDismissRequest = onDismiss,

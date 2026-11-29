@@ -10,6 +10,10 @@ import java.time.temporal.ChronoUnit
 import pl.pandadev.calendar.core.model.Audience
 import pl.pandadev.calendar.core.model.Event
 import pl.pandadev.calendar.core.model.EventTime
+import pl.pandadev.calendar.core.model.Recurrence
+import pl.pandadev.calendar.core.model.RecurrenceRule
+import pl.pandadev.calendar.core.model.firstDate
+import pl.pandadev.calendar.core.model.movedTo
 
 /**
  * The editor's fields. For all-day events [endDate] is the last day, inclusive, as people say it;
@@ -29,6 +33,12 @@ data class EventForm(
     val zone: ZoneId,
     val location: String = "",
     val notes: String = "",
+    /** Null when the event doesn't repeat, or when its rule is a [customRule]. */
+    val repeat: Repeat? = null,
+    /** A stored rule the editor can't show; kept unchanged unless another repeat option is chosen. */
+    val customRule: String? = null,
+    /** The rule as stored when editing began, kept as written while the repeat options don't change. */
+    val originalRule: String? = null,
 ) {
     private val start: LocalDateTime get() = LocalDateTime.of(startDate, startTime)
     private val end: LocalDateTime get() = LocalDateTime.of(endDate, endTime)
@@ -51,6 +61,8 @@ data class EventForm(
         }
     }
 
+    fun withRepeat(value: Repeat?): EventForm = copy(repeat = value, customRule = null)
+
     fun withEveryone(): EventForm = copy(everyone = true, memberIds = emptySet())
 
     /** Tapping a member while "Everyone" is on selects just that member. */
@@ -67,6 +79,7 @@ data class EventForm(
     fun toEvent(original: Event?, newId: String, calendarId: String): Event {
         val time = if (allDay) EventTime.AllDay(startDate, endDate.plusDays(1)) else EventTime.Timed(start, end, zone)
         val audience = if (everyone) Audience.EVERYONE else Audience.of(memberIds)
+        val recurrence = rrule()?.let { Recurrence(it, original?.recurrence?.exDates.orEmpty()) }
         val cleanTitle = title.trim()
         val cleanLocation = location.trim().ifEmpty { null }
         val cleanNotes = notes.trim().ifEmpty { null }
@@ -76,6 +89,7 @@ data class EventForm(
             audience = audience,
             location = cleanLocation,
             notes = cleanNotes,
+            recurrence = recurrence,
         ) ?: Event(
             id = newId,
             calendarId = calendarId,
@@ -84,7 +98,16 @@ data class EventForm(
             audience = audience,
             location = cleanLocation,
             notes = cleanNotes,
+            recurrence = recurrence,
         )
+    }
+
+    private fun rrule(): String? {
+        if (customRule != null) return customRule
+        val chosen = repeat ?: return null
+        val stored = originalRule ?: return chosen.toRule(startDate, allDay, zone).format()
+        val storedRepeat = RecurrenceRule.parse(stored)?.let { Repeat.from(it, startDate, zone) }
+        return if (storedRepeat == chosen) stored else chosen.toRule(startDate, allDay, zone).format()
     }
 
     private fun moveStartTo(newStart: LocalDateTime): EventForm {
@@ -125,8 +148,15 @@ data class EventForm(
             )
         }
 
-        /** The fields of an existing event. All-day events get 18:00 to 19:00 in case they're switched to timed. */
-        fun from(event: Event, phoneZone: ZoneId): EventForm {
+        /**
+         * The fields of an existing event, or of its occurrence starting at [occurrenceStart].
+         * All-day events get 18:00 to 19:00 in case they're switched to timed.
+         */
+        fun from(event: Event, phoneZone: ZoneId, occurrenceStart: LocalDateTime? = null): EventForm {
+            val shown = occurrenceStart?.let { event.time.movedTo(it) } ?: event.time
+            val zone = (shown as? EventTime.Timed)?.zone ?: phoneZone
+            val rrule = event.recurrence?.rrule
+            val repeat = rrule?.let { RecurrenceRule.parse(it) }?.let { Repeat.from(it, shown.firstDate(), zone) }
             val base = EventForm(
                 title = event.title,
                 everyone = event.audience.everyone,
@@ -139,8 +169,11 @@ data class EventForm(
                 zone = phoneZone,
                 location = event.location.orEmpty(),
                 notes = event.notes.orEmpty(),
+                repeat = repeat,
+                customRule = rrule.takeIf { repeat == null },
+                originalRule = rrule,
             )
-            return when (val time = event.time) {
+            return when (val time = shown) {
                 is EventTime.Timed -> base.copy(
                     startDate = time.start.toLocalDate(),
                     startTime = time.start.toLocalTime(),

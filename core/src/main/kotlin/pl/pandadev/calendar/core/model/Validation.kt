@@ -1,5 +1,7 @@
 package pl.pandadev.calendar.core.model
 
+import java.time.ZoneOffset
+
 /** Limits from doc/data-model.md. Lengths count Unicode code points. */
 public object Limits {
     public const val FAMILY_NAME_MAX: Int = 60
@@ -103,11 +105,22 @@ public object Validation {
         if (startDate.year !in Limits.EVENT_YEARS || endDate.year !in Limits.EVENT_YEARS) add(Problem.DATE_OUT_OF_RANGE)
         if (!event.audience.everyone && event.audience.memberIds.isEmpty()) add(Problem.NO_MEMBERS)
         val recurrence = event.recurrence
-        if (recurrence != null &&
-            (recurrence.rrule.isBlank() || recurrence.rrule.length > Limits.RRULE_MAX ||
-                recurrence.exDates.size > Limits.EX_DATES_MAX)
-        ) {
-            add(Problem.RECURRENCE_INVALID)
+        if (recurrence != null && !recurrenceValid(recurrence, event.time)) add(Problem.RECURRENCE_INVALID)
+    }
+
+    /** Readable within the v1 subset, not too long, and not ending before it starts. */
+    private fun recurrenceValid(recurrence: Recurrence, time: EventTime): Boolean {
+        if (recurrence.rrule.length > Limits.RRULE_MAX || recurrence.exDates.size > Limits.EX_DATES_MAX) return false
+        val rule = RecurrenceRule.parse(recurrence.rrule) ?: return false
+        val start = time.startDateTime()
+        return when (val until = rule.until) {
+            null -> true
+            is Until.Date -> !until.date.isBefore(start.toLocalDate())
+            is Until.Floating -> !until.dateTime.isBefore(start)
+            is Until.Utc -> {
+                val zone = (time as? EventTime.Timed)?.zone ?: ZoneOffset.UTC
+                !until.instant.isBefore(start.atZone(zone).toInstant())
+            }
         }
     }
 

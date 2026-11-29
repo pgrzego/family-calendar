@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.Locale
 import pl.pandadev.calendar.R
 import pl.pandadev.calendar.ui.common.FamilyState
@@ -57,7 +58,7 @@ import pl.pandadev.calendar.ui.theme.LocalMemberColors
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AgendaScreen(
-    onOpenEvent: (String) -> Unit,
+    onOpenEvent: (eventId: String, occurrence: LocalDateTime?) -> Unit,
     onNewEvent: (LocalDate) -> Unit,
     bottomBar: @Composable () -> Unit,
 ) {
@@ -178,7 +179,11 @@ private fun MemberFilter(family: FamilyState, selected: String?, onSelect: (Stri
 }
 
 @Composable
-private fun AgendaList(state: AgendaUiState, locale: Locale, onOpenEvent: (String) -> Unit) {
+private fun AgendaList(
+    state: AgendaUiState,
+    locale: Locale,
+    onOpenEvent: (eventId: String, occurrence: LocalDateTime?) -> Unit,
+) {
     if (state.days.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
@@ -204,8 +209,8 @@ private fun AgendaList(state: AgendaUiState, locale: Locale, onOpenEvent: (Strin
         state.days.forEach { day ->
             item(key = "day-${day.date}") { DayHeader(day.date, day.date == state.today, locale) }
             day.items.forEach { entry ->
-                item(key = "event-${day.date}-${entry.eventId}") {
-                    AgendaRow(entry, state.family) { onOpenEvent(entry.eventId) }
+                item(key = "event-${day.date}-${entry.eventId}-${entry.originalStart}") {
+                    AgendaRow(entry, state.family) { onOpenEvent(entry.eventId, entry.originalStart) }
                 }
             }
         }
@@ -259,7 +264,23 @@ private fun AgendaRow(item: AgendaItem, family: FamilyState, onClick: () -> Unit
                 .background(accent),
         )
         Column(Modifier.weight(1f)) {
-            Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (item.repeats) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_repeat),
+                        contentDescription = stringResource(R.string.agenda_repeats),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp).size(16.dp),
+                    )
+                }
+            }
             val who = if (item.everyone) {
                 stringResource(R.string.member_everyone)
             } else {

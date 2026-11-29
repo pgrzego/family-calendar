@@ -33,7 +33,9 @@ import pl.pandadev.calendar.core.model.MemberKind
 import pl.pandadev.calendar.core.model.Problem
 import pl.pandadev.calendar.core.model.Recurrence
 import pl.pandadev.calendar.core.model.Reminder
+import pl.pandadev.calendar.core.model.Series
 import pl.pandadev.calendar.core.model.TimeRange
+import pl.pandadev.calendar.core.model.movedTo
 import pl.pandadev.calendar.core.sync.EntityCodec
 import pl.pandadev.calendar.core.sync.FieldState
 import pl.pandadev.calendar.core.sync.Op
@@ -213,6 +215,22 @@ class LocalStoreTest {
         assertEquals(setOf(me.id, kid.id), store.observeAll(EntityKind.MEMBER).first().map { it.id }.toSet())
         assertEquals(me.id, store.observeMyMemberId().first())
         assertEquals(4, store.pendingOps().size)
+    }
+
+    @Test
+    fun deletingASeriesAlsoDeletesItsChangedOccurrences() = runBlocking<Unit> {
+        val weekly = swimming.copy(recurrence = Recurrence("FREQ=WEEKLY;BYDAY=TH"))
+        store.save(weekly)
+        val second = LocalDateTime.parse("2026-12-10T17:30")
+        val moved = weekly.copy(title = "Swim", time = weekly.time.movedTo(second.plusMinutes(30)))
+        val override = Series.editOne(weekly, second, moved, overrideId = uuid(31)).save.single()
+        assertEquals(SaveResult.Saved, store.save(override))
+        assertEquals(listOf(override.id), store.overrides(weekly.id).map { it.id })
+
+        val change = Series.deleteAll(weekly)
+        assertEquals(SaveResult.Saved, store.saveAll(change.save, deleteEventIds = change.deleteIds))
+        assertTrue(store.overrides(weekly.id).isEmpty())
+        assertTrue(requireNotNull(store.get(EntityKind.EVENT, override.id)).deleted)
     }
 
     @Test

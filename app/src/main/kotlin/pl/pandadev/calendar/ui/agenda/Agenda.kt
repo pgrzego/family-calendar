@@ -3,11 +3,14 @@ package pl.pandadev.calendar.ui.agenda
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 import pl.pandadev.calendar.core.model.Event
 import pl.pandadev.calendar.core.model.EventTime
+import pl.pandadev.calendar.core.model.Occurrence
+import pl.pandadev.calendar.core.model.Occurrences
 import pl.pandadev.calendar.core.model.TimeRange
 import pl.pandadev.calendar.core.model.toRange
 
@@ -23,6 +26,10 @@ data class AgendaItem(
     val end: LocalTime?,
     val everyone: Boolean,
     val memberIds: Set<String>,
+    /** Identifies the occurrence of a repeating event; null for single events. */
+    val originalStart: LocalDateTime?,
+    /** Part of a repeating event: an occurrence, or a changed single occurrence. */
+    val repeats: Boolean,
 )
 
 data class AgendaDay(val date: LocalDate, val items: List<AgendaItem>)
@@ -40,29 +47,31 @@ object Agenda {
     /**
      * The days of the week starting on [monday] that have events, each with its events in display
      * order: all-day first, then by start time. An event spanning several days appears on each.
-     * With [memberFilter], only events for that member or for everyone are included.
-     *
-     * A repeating event shows only its first occurrence until series expansion is added.
+     * With [memberFilter], only events for that member or for everyone are included. Repeating
+     * events are expanded into their occurrences.
      */
     fun week(events: List<Event>, monday: LocalDate, zone: ZoneId, memberFilter: String?): List<AgendaDay> {
-        val visible = events.filter {
-            memberFilter == null || it.audience.everyone || memberFilter in it.audience.memberIds
+        // Overrides hide their occurrence even when the filter leaves the override itself out.
+        val occurrences = Occurrences.inRange(events, weekRange(monday, zone), zone).filter {
+            val audience = it.event.audience
+            memberFilter == null || audience.everyone || memberFilter in audience.memberIds
         }
         val order = compareBy<AgendaItem>({ !it.allDay }, { it.start ?: LocalTime.MIN }, { it.title })
         return (0 until DAYS_PER_WEEK).mapNotNull { offset ->
             val day = monday.plusDays(offset)
             val dayStart = day.atStartOfDay(zone).toInstant()
             val dayEnd = day.plusDays(1).atStartOfDay(zone).toInstant()
-            val items = visible.mapNotNull { itemOn(it, dayStart, dayEnd, zone) }.sortedWith(order)
+            val items = occurrences.mapNotNull { itemOn(it, dayStart, dayEnd, zone) }.sortedWith(order)
             if (items.isEmpty()) null else AgendaDay(day, items)
         }
     }
 
-    private fun itemOn(event: Event, dayStart: Instant, dayEnd: Instant, zone: ZoneId): AgendaItem? {
-        val range = event.time.toRange(zone)
+    private fun itemOn(occurrence: Occurrence, dayStart: Instant, dayEnd: Instant, zone: ZoneId): AgendaItem? {
+        val event = occurrence.event
+        val range = occurrence.time.toRange(zone)
         val pointInDay = range.start == range.end && range.start >= dayStart
         if (range.start >= dayEnd || (range.end <= dayStart && !pointInDay)) return null
-        val allDay = event.time is EventTime.AllDay
+        val allDay = occurrence.time is EventTime.AllDay
         return AgendaItem(
             eventId = event.id,
             title = event.title,
@@ -72,6 +81,8 @@ object Agenda {
             end = if (allDay || range.end > dayEnd) null else range.end.atZone(zone).toLocalTime(),
             everyone = event.audience.everyone,
             memberIds = event.audience.memberIds,
+            originalStart = occurrence.originalStart,
+            repeats = occurrence.originalStart != null || event.seriesId != null,
         )
     }
 }

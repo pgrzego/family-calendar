@@ -21,9 +21,9 @@ fun problemText(problem: Problem): String = stringResource(
         Problem.END_NOT_AFTER_START -> R.string.error_end_before_start
         Problem.NO_MEMBERS -> R.string.error_no_members
         Problem.DATE_OUT_OF_RANGE -> R.string.error_date_out_of_range
+        Problem.RECURRENCE_INVALID -> R.string.error_recurrence
         Problem.ID_INVALID,
         Problem.COLOR_SLOT_INVALID,
-        Problem.RECURRENCE_INVALID,
         Problem.FILE_NAME_INVALID,
         Problem.FILE_TOO_LARGE,
         Problem.MIME_TYPE_NOT_ALLOWED,

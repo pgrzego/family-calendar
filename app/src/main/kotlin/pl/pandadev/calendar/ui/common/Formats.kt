@@ -3,6 +3,7 @@ package pl.pandadev.calendar.ui.common
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalConfiguration
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -36,6 +37,16 @@ object Formats {
         DateTimeFormatter.ofPattern("LLLL yyyy", locale).format(value).replaceFirstChar { it.titlecase(locale) }
 
     /** "Mon" */
-    fun weekday(value: LocalDate, locale: Locale): String =
-        value.dayOfWeek.getDisplayName(TextStyle.SHORT_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }
+    fun weekday(value: LocalDate, locale: Locale): String = weekday(value.dayOfWeek, locale)
+
+    /** "Mon" */
+    fun weekday(day: DayOfWeek, locale: Locale): String =
+        day.getDisplayName(TextStyle.SHORT_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }
+
+    /** "Thursday"; in Polish the dictionary form, "czwartek". */
+    fun weekdayFull(day: DayOfWeek, locale: Locale): String = day.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+
+    /** "3 December", for yearly events. */
+    fun dayAndMonth(value: LocalDate, locale: Locale): String =
+        DateTimeFormatter.ofPattern("d MMMM", locale).format(value)
 }
