@@ -154,6 +154,12 @@
     <string name="family_phones">Phones</string>
     <string name="device_this_phone">This phone</string>
     <string name="add_phone">Add phone</string>
+    <string name="family_app">App</string>
+    <string name="app_version">Version %1$s, build %2$d</string>
+    <string name="app_version_debug">Version %1$s, build %2$d (debug)</string>
+    <string name="app_commit">Commit %1$s</string>
+    <string name="app_commit_changed">Commit %1$s with uncommitted changes</string>
+    <string name="app_installed">Installed %1$s</string>
     <string name="sync_error_offline">Offline. Changes are sent when the phone is online again.</string>
     <string name="sync_error_server">The storage isn\'t responding. Trying again later.</string>
     <string name="sync_error_clock">The phone\'s clock is wrong. Check the date and time settings.</string>

@@ -83,7 +83,8 @@ Packages start with `pl.pandadev.calendar` (`.core`, `.data` for the libraries).
 - **Release build**: `isMinifyEnabled = true`, `isShrinkResources = true`, not debuggable, signed with the release key.
 - **Release signing key**: created once and stored outside the repository, in the password manager plus an offline backup. Without it, no update can be installed over the existing app. Uninstalling to recover deletes the phone's local data, so losing the key is costly.
 - Key passwords are read from `~/.gradle/gradle.properties` or environment variables, never from files in the repo.
-- `versionCode` increases with every build installed on a phone; `versionName` follows `major.minor.patch`.
+- `versionCode` is the build number: the number of commits on the branch (`git rev-list --count HEAD`), so it grows with every commit. `versionName` follows `major.minor.patch`.
+- Family → App shows the version, build number, commit (marked when built with uncommitted changes) and when the build was installed, so it's clear which build a phone runs.
 - **Database migrations**: every Room schema change ships a migration and a migration test (`MigrationTestHelper`). `fallbackToDestructiveMigration` is forbidden; it would wipe the phone's copy.
 - **Sync format**: adding optional fields keeps `schema`; anything else bumps `schema`, and both phones must be updated ([sync.md](sync.md#pull-applying-others-changes)).
 

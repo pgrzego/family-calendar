@@ -8,6 +8,23 @@ plugins {
 // Release signing comes from ~/.gradle/gradle.properties, never from the repo (doc/coding-rules.md).
 val releaseStoreFile: String? = providers.gradleProperty("famcal.release.storeFile").orNull
 
+// Which build this is (doc/coding-rules.md, Build and release). Empty if git isn't available.
+fun git(vararg args: String): String =
+    try {
+        providers.exec {
+            commandLine("git", *args)
+            workingDir(rootDir)
+            isIgnoreExitValue = true
+        }.standardOutput.asText.get().trim()
+    } catch (e: Exception) {
+        ""
+    }
+
+// The build number is the number of commits, so every commit installs as a newer build.
+val buildNumber = git("rev-list", "--count", "HEAD").toIntOrNull() ?: 1
+val gitCommit = git("rev-parse", "--short=7", "HEAD")
+val gitChanged = git("status", "--porcelain", "--untracked-files=no").isNotEmpty()
+
 android {
     namespace = "pl.pandadev.calendar"
     compileSdk = 37
@@ -16,8 +33,11 @@ android {
         applicationId = "pl.pandadev.calendar"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
+        versionCode = buildNumber
         versionName = "0.1.0"
+        buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
+        // Not a constant, like AGP's DEBUG, so code that checks it doesn't warn about dead branches.
+        buildConfigField("boolean", "GIT_CHANGED", "Boolean.parseBoolean(\"$gitChanged\")")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

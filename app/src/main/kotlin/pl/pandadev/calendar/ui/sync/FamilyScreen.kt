@@ -1,5 +1,6 @@
 package pl.pandadev.calendar.ui.sync
 
+import android.content.pm.PackageManager
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,19 +19,26 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.Instant
+import java.time.ZoneId
+import java.util.Locale
+import pl.pandadev.calendar.BuildConfig
 import pl.pandadev.calendar.R
 import pl.pandadev.calendar.core.model.MemberKind
+import pl.pandadev.calendar.ui.common.Formats
 import pl.pandadev.calendar.ui.common.MemberAvatar
 import pl.pandadev.calendar.ui.common.currentLocale
 import pl.pandadev.calendar.ui.common.memberLabel
 import pl.pandadev.calendar.ui.containerViewModel
 
-/** People, sync status and the family's phones (design: "Family"). */
+/** People, sync status, the family's phones and which build of the app this is (design: "Family"). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FamilyScreen(onSetUpSync: () -> Unit, onAddPhone: () -> Unit, bottomBar: @Composable () -> Unit) {
@@ -52,7 +60,7 @@ fun FamilyScreen(onSetUpSync: () -> Unit, onAddPhone: () -> Unit, bottomBar: @Co
 @Composable
 private fun FamilyContent(
     current: FamilyUiState,
-    locale: java.util.Locale,
+    locale: Locale,
     onSyncNow: () -> Unit,
     onSetUpSync: () -> Unit,
     onAddPhone: () -> Unit,
@@ -122,7 +130,33 @@ private fun FamilyContent(
                 }
             }
         }
+
+        item { SectionTitle(R.string.family_app) }
+        item { AppVersion(locale) }
     }
+}
+
+/** Version, build number, commit and when this build was installed on this phone. */
+@Composable
+private fun AppVersion(locale: Locale) {
+    val context = LocalContext.current
+    val installed = remember(context) {
+        val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+        Instant.ofEpochMilli(info.lastUpdateTime).atZone(ZoneId.systemDefault()).toLocalDateTime()
+    }
+    val version = stringResource(
+        if (BuildConfig.DEBUG) R.string.app_version_debug else R.string.app_version,
+        BuildConfig.VERSION_NAME,
+        BuildConfig.VERSION_CODE,
+    )
+    val commit = BuildConfig.GIT_COMMIT.takeIf { it.isNotEmpty() }?.let {
+        stringResource(if (BuildConfig.GIT_CHANGED) R.string.app_commit_changed else R.string.app_commit, it)
+    }
+    val installedText = stringResource(R.string.app_installed, Formats.dateTime(installed, locale))
+    ListItem(
+        headlineContent = { Text(version) },
+        supportingContent = { Text(listOfNotNull(commit, installedText).joinToString("\n")) },
+    )
 }
 
 @StringRes

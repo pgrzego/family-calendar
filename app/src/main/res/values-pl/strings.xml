@@ -178,6 +178,12 @@
     <string name="family_phones">Telefony</string>
     <string name="device_this_phone">Ten telefon</string>
     <string name="add_phone">Dodaj telefon</string>
+    <string name="family_app">Aplikacja</string>
+    <string name="app_version">Wersja %1$s, kompilacja %2$d</string>
+    <string name="app_version_debug">Wersja %1$s, kompilacja %2$d (debug)</string>
+    <string name="app_commit">Commit %1$s</string>
+    <string name="app_commit_changed">Commit %1$s z niezatwierdzonymi zmianami</string>
+    <string name="app_installed">Zainstalowano %1$s</string>
     <string name="sync_error_offline">Brak połączenia. Zmiany zostaną wysłane, gdy telefon znów będzie online.</string>
     <string name="sync_error_server">Magazyn nie odpowiada. Kolejna próba później.</string>
     <string name="sync_error_clock">Zegar telefonu jest nieprawidłowy. Sprawdź ustawienia daty i godziny.</string>

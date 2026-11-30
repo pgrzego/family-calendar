@@ -5,6 +5,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalConfiguration
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -27,6 +28,10 @@ object Formats {
     /** "Thu, 3 Dec 2026" */
     fun date(value: LocalDate, locale: Locale): String =
         DateTimeFormatter.ofPattern("EEE, d MMM yyyy", locale).format(value)
+
+    /** "Thu, 3 Dec 2026, 18:30" */
+    fun dateTime(value: LocalDateTime, locale: Locale): String =
+        "${date(value.toLocalDate(), locale)}, ${time(value.toLocalTime())}"
 
     /** "Thu, 3 Dec" */
     fun day(value: LocalDate, locale: Locale): String =
