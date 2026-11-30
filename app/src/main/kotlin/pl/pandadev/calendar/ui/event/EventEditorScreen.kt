@@ -55,7 +55,9 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.Locale
 import pl.pandadev.calendar.R
+import pl.pandadev.calendar.core.model.Limits
 import pl.pandadev.calendar.core.model.Problem
+import pl.pandadev.calendar.core.model.Reminder
 import pl.pandadev.calendar.ui.common.Formats
 import pl.pandadev.calendar.ui.common.MemberAvatar
 import pl.pandadev.calendar.ui.common.currentLocale
@@ -79,6 +81,7 @@ fun EventEditorScreen(eventId: String?, date: LocalDate?, occurrence: LocalDateT
     var picker by rememberSaveable { mutableStateOf<Picker?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var editingRepeat by rememberSaveable { mutableStateOf(false) }
+    var addingReminder by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.finished) {
         if (state.finished) onDone()
@@ -132,6 +135,8 @@ fun EventEditorScreen(eventId: String?, date: LocalDate?, occurrence: LocalDateT
                 onEdit = viewModel::edit,
                 onPick = { picker = it },
                 onEditRepeat = { editingRepeat = true },
+                onAddReminder = { addingReminder = true },
+                onRemoveReminder = viewModel::removeReminder,
                 modifier = contentModifier,
             )
         }
@@ -171,6 +176,21 @@ fun EventEditorScreen(eventId: String?, date: LocalDate?, occurrence: LocalDateT
         )
     }
 
+    if (addingReminder && form != null) {
+        val shown = state.reminders
+        ReminderDialog(
+            title = stringResource(R.string.reminder_add),
+            options = (if (form.allDay) ALL_DAY_REMINDERS else TIMED_REMINDERS).filterNot { it in shown },
+            selected = null,
+            allowNone = false,
+            onPick = { reminder ->
+                if (reminder != null) viewModel.addReminder(reminder)
+                addingReminder = false
+            },
+            onDismiss = { addingReminder = false },
+        )
+    }
+
     state.seriesPrompt?.let { prompt ->
         ScopeDialog(prompt = prompt, onPick = viewModel::chooseScope, onDismiss = viewModel::dismissSeriesPrompt)
     }
@@ -204,6 +224,8 @@ private fun EditorFields(
     onEdit: ((EventForm) -> EventForm) -> Unit,
     onPick: (Picker) -> Unit,
     onEditRepeat: () -> Unit,
+    onAddReminder: () -> Unit,
+    onRemoveReminder: (Reminder) -> Unit,
     modifier: Modifier,
 ) {
     fun shown(vararg problems: Problem): Problem? =
@@ -295,6 +317,14 @@ private fun EditorFields(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        RemindersField(
+            reminders = state.reminders,
+            fromDefaults = form.reminders == null,
+            onAdd = onAddReminder,
+            onRemove = onRemoveReminder,
+        )
+        shown(Problem.TOO_MANY_REMINDERS, Problem.REMINDER_INVALID)?.let { ErrorText(problemText(it)) }
+
         val notesProblem = shown(Problem.NOTES_TOO_LONG)
         OutlinedTextField(
             value = form.notes,
@@ -333,6 +363,45 @@ private fun DateTimeRow(
         if (time != null) {
             TextButton(onClick = onTime) { Text(Formats.time(time)) }
         }
+    }
+}
+
+/** This phone's reminders for the event (design: "New event"), up to five. */
+@Composable
+private fun RemindersField(
+    reminders: List<Reminder>,
+    fromDefaults: Boolean,
+    onAdd: () -> Unit,
+    onRemove: (Reminder) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FieldIcon(R.drawable.ic_notification)
+            Text(stringResource(R.string.reminders_title), style = MaterialTheme.typography.bodyLarge)
+        }
+        reminders.forEach { reminder ->
+            Row(Modifier.fillMaxWidth().padding(start = 36.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(reminderText(reminder), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                IconButton(onClick = { onRemove(reminder) }) {
+                    Icon(painterResource(R.drawable.ic_close), stringResource(R.string.reminder_remove))
+                }
+            }
+        }
+        if (reminders.size < Limits.REMINDERS_MAX) {
+            TextButton(onClick = onAdd, modifier = Modifier.padding(start = 24.dp)) {
+                Text(stringResource(R.string.reminder_add))
+            }
+        }
+        val hint = when {
+            fromDefaults && reminders.isNotEmpty() -> R.string.reminders_hint_defaults
+            else -> R.string.reminders_hint
+        }
+        Text(
+            text = stringResource(hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 36.dp),
+        )
     }
 }
 

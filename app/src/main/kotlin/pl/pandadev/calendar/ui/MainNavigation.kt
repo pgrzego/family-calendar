@@ -1,10 +1,15 @@
 package pl.pandadev.calendar.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -12,13 +17,21 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.ContextCompat
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -32,8 +45,10 @@ import androidx.navigation.toRoute
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.reflect.KClass
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import pl.pandadev.calendar.R
+import pl.pandadev.calendar.reminders.EventLink
 import pl.pandadev.calendar.ui.agenda.AgendaScreen
 import pl.pandadev.calendar.ui.event.EventEditorScreen
 import pl.pandadev.calendar.ui.sync.AddPhoneScreen
@@ -72,11 +87,20 @@ private enum class Tab(
     FAMILY(R.string.nav_family, R.drawable.ic_family, FamilyRoute::class),
 }
 
-/** The main screens after setup. The editor opens full screen, without the bottom bar. */
+/**
+ * The main screens after setup. The editor opens full screen, without the bottom bar; it also
+ * opens for [eventToOpen], the event of a tapped reminder.
+ */
 @Composable
-fun MainNavigation() {
+fun MainNavigation(eventToOpen: EventLink?, onEventOpened: () -> Unit) {
     val navController = rememberNavController()
     val bottomBar: @Composable () -> Unit = { TabBar(navController) }
+    AskForNotifications()
+    LaunchedEffect(eventToOpen) {
+        val link = eventToOpen ?: return@LaunchedEffect
+        navController.navigate(EditorRoute(eventId = link.eventId, occurrence = link.occurrence?.toString()))
+        onEventOpened()
+    }
     NavHost(navController = navController, startDestination = AgendaRoute) {
         composable<AgendaRoute> {
             AgendaScreen(
@@ -106,6 +130,43 @@ fun MainNavigation() {
                 onDone = { navController.popBackStack() },
             )
         }
+    }
+}
+
+/**
+ * Reminders need notifications (Android 13+). The first time the main screens show, a short
+ * explanation comes before Android's question (SEC-PLT-7); it isn't repeated. Family → Reminders
+ * links to the settings while notifications are off.
+ */
+@Composable
+private fun AskForNotifications() {
+    val context = LocalContext.current
+    val store = LocalAppContainer.current.localStore
+    val scope = rememberCoroutineScope()
+    var explaining by rememberSaveable { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        if (!granted && !store.notificationsAsked()) explaining = true
+    }
+    if (explaining) {
+        val answer: (Boolean) -> Unit = { allow ->
+            explaining = false
+            scope.launch { store.setNotificationsAsked() }
+            if (allow) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        AlertDialog(
+            onDismissRequest = { answer(false) },
+            title = { Text(stringResource(R.string.notifications_ask_title)) },
+            text = { Text(stringResource(R.string.notifications_ask_text)) },
+            confirmButton = {
+                TextButton(onClick = { answer(true) }) { Text(stringResource(R.string.notifications_ask_continue)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { answer(false) }) { Text(stringResource(R.string.notifications_ask_later)) }
+            },
+        )
     }
 }
 

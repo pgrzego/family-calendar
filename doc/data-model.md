@@ -115,8 +115,8 @@ Limits and processing:
 
 ## Local-only data (never synced)
 
-- **Reminders**, per event and per phone. Each item is `{"minutesBefore": 120}` (timed events) or `{"daysBefore": 1, "at": "18:00"}` (all-day events), max 5 per event. For a repeating event they apply to every occurrence.
-- **Default reminders**, per phone: one default for timed events, one for all-day events, and which members' events get them (for example "events with me or Kid"). Applied to events that arrive from the other phone or from an import, until the user changes that event's reminders on this phone.
+- **Reminders**, per event and per phone. Each item is `{"minutesBefore": 120}` (timed events) or `{"daysBefore": 1, "at": "18:00"}` (all-day events), max 5 per event. For a repeating event they apply to every occurrence; a changed occurrence without its own set uses its series' set. Switching an event between timed and all-day drops its own set, so the defaults apply again.
+- **Default reminders**, per phone: one default for timed events, one for all-day events, and which members' events get them (for example "events with me or Kid"; an event for everyone counts for each member). They apply to every event without its own set on this phone: events from the other phone or an import, and new events whose reminders were left as offered. Changing the defaults changes all those events. Until changed: 30 minutes before, and the day before at 18:00, for events with the phone's own member.
 - Reminders aren't synced, aren't in snapshots and aren't restored on a new phone; the defaults apply there again.
 - Per-device preferences: visible calendars, member filter, notification settings, theme.
 - Sync state: own `seq` counter, last applied `seq` per device, prepared bundles (see [sync.md](sync.md#push-uploading-own-changes)).
@@ -131,7 +131,7 @@ Each phone keeps its copy in a Room database in app-private storage (`:data`, pa
 |---|---|
 | `synced_entity` | One row per synced entity, keyed by `(type, id)`. `fields` (JSON of every field and field group, unknown keys from newer versions included) and `versions` (JSON: field name → HLC) are the source of truth. The other columns are derived on every write, for queries only: `deleted`; `decodable` (false while the fields don't form a valid entity, for example an edit that arrived before the create op); `parent_id` (an attachment's event, or an override's series); for events `range_start`/`range_end` (epoch millis, widened by a day for all-day events so the filter works in every time zone) and `recurring`. |
 | `outbox` | Local ops waiting for the next bundle, in order |
-| `local_value` | Small local values: `device.id`, `hlc.last` (the clock survives restarts), `member.me` (the member who uses this phone, shown as "Me"; set at family setup), later the sync cursors. Never secrets. |
+| `local_value` | Small local values: `device.id`, `hlc.last` (the clock survives restarts), `member.me` (the member who uses this phone, shown as "Me"; set at family setup), the sync cursors, `reminders.defaults` (JSON), `reminders.shownUntil` (until when reminders have been shown) and `notifications.asked`. Never secrets. |
 | `reminder_set` | This phone's reminders per event (JSON list). A missing row means the defaults apply. |
 
 - **First launch**: the family, its `FAMILY` calendar and the members are saved together in one transaction (`saveAll`), with `member.me`.

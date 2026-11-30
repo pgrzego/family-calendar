@@ -33,6 +33,7 @@ import pl.pandadev.calendar.core.model.MemberKind
 import pl.pandadev.calendar.core.model.Problem
 import pl.pandadev.calendar.core.model.Recurrence
 import pl.pandadev.calendar.core.model.Reminder
+import pl.pandadev.calendar.core.model.ReminderDefaults
 import pl.pandadev.calendar.core.model.Series
 import pl.pandadev.calendar.core.model.TimeRange
 import pl.pandadev.calendar.core.model.movedTo
@@ -242,6 +243,29 @@ class LocalStoreTest {
         val reminders = listOf(Reminder.MinutesBefore(120), Reminder.MinutesBefore(15))
         assertEquals(SaveResult.Saved, store.setReminders(swimming, reminders))
         assertEquals(reminders, store.reminders(swimming.id))
+        assertEquals(mapOf(swimming.id to reminders), store.observeReminderSets().first())
         assertEquals(1, store.pendingOps().size)
+
+        store.clearReminders(swimming.id)
+        assertNull(store.reminders(swimming.id))
+        assertEquals(emptyMap<String, List<Reminder>>(), store.observeReminderSets().first())
+    }
+
+    @Test
+    fun reminderDefaultsStartWithThisPhonesMember() = runBlocking<Unit> {
+        assertEquals(ReminderDefaults.initial(null), store.observeReminderDefaults().first())
+        val me = Member(uuid(2), "Piotr", MemberKind.ADULT, colorSlot = 0, sortOrder = 0)
+        store.saveAll(listOf(Family(uuid(1), "Our family"), me), myMemberId = me.id)
+        assertEquals(ReminderDefaults.initial(me.id), store.observeReminderDefaults().first())
+
+        val changed = ReminderDefaults(timed = Reminder.MinutesBefore(60), memberIds = setOf(me.id, uuid(3)))
+        store.setReminderDefaults(changed)
+        assertEquals(changed, store.observeReminderDefaults().first())
+        // Local only: no ops besides the family and the member.
+        assertEquals(2, store.pendingOps().size)
+
+        assertNull(store.remindersShownUntil())
+        store.setRemindersShownUntil(clock.instant())
+        assertEquals(clock.instant(), store.remindersShownUntil())
     }
 }

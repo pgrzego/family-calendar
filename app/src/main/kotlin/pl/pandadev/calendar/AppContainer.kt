@@ -3,19 +3,27 @@ package pl.pandadev.calendar
 import android.content.Context
 import java.time.Clock
 import java.time.ZoneId
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import pl.pandadev.calendar.core.model.IdGenerator
 import pl.pandadev.calendar.core.model.RandomUuidGenerator
 import pl.pandadev.calendar.data.crypto.SecretStore
 import pl.pandadev.calendar.data.local.LocalStore
 import pl.pandadev.calendar.data.sync.SyncEngine
 import pl.pandadev.calendar.data.sync.SyncScheduler
+import pl.pandadev.calendar.reminders.ReminderNotifier
+import pl.pandadev.calendar.reminders.ReminderScheduler
 
 /**
  * Manual dependency injection: every long-lived object is created here and handed to the classes
@@ -40,8 +48,20 @@ class AppContainer(context: Context) {
 
     val syncScheduler: SyncScheduler = SyncScheduler(context.applicationContext)
 
-    /** Lives as long as the process; only for starting background work. */
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val reminderNotifier: ReminderNotifier = ReminderNotifier(context.applicationContext)
+
+    val reminderScheduler: ReminderScheduler =
+        ReminderScheduler(context.applicationContext, localStore, clock, ::zone, reminderNotifier)
+
+    /**
+     * Lives as long as the process; only for starting background work. A failure there is logged
+     * instead of closing the app, and the next trigger tries again.
+     */
+    private val scope = CoroutineScope(
+        SupervisorJob() +
+            Dispatchers.Default +
+            CoroutineExceptionHandler { _, e -> Logger.warn("background work failed", e) },
+    )
 
     /** Once sync is set up: sync every 15 minutes, and upload soon after each local edit. */
     fun startSyncTriggers() {
@@ -62,5 +82,31 @@ class AppContainer(context: Context) {
         scope.launch {
             if (syncEngine.isConfigured()) syncScheduler.syncNow()
         }
+    }
+
+    /**
+     * Keeps the reminder alarm in step with the events (edited here or arriving by sync), this
+     * phone's reminders and its defaults. Runs once at start, which covers app updates.
+     */
+    fun startReminderTriggers() {
+        reminderNotifier.createChannel()
+        scope.launch {
+            combine(
+                localStore.observeDataChanges(),
+                localStore.observeReminderSets(),
+                localStore.observeReminderDefaults(),
+            ) { _, _, _ -> }
+                .collectLatest {
+                    // A sync applies many changes in a row; update once they settle. An update
+                    // that has started finishes, so no reminder is shown twice.
+                    delay(1.seconds)
+                    withContext(NonCancellable) { reminderScheduler.update() }
+                }
+        }
+    }
+
+    /** For broadcast receivers: runs [block] in the background, outliving the receiver call. */
+    fun runInBackground(block: suspend () -> Unit) {
+        scope.launch { block() }
     }
 }

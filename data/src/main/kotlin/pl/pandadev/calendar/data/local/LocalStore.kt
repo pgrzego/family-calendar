@@ -4,12 +4,15 @@ import android.content.Context
 import androidx.room.withTransaction
 import java.security.SecureRandom
 import java.time.Clock
+import java.time.DateTimeException
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import pl.pandadev.calendar.core.model.Attachment
 import pl.pandadev.calendar.core.model.DeviceIds
@@ -18,6 +21,7 @@ import pl.pandadev.calendar.core.model.EntityType
 import pl.pandadev.calendar.core.model.Event
 import pl.pandadev.calendar.core.model.Problem
 import pl.pandadev.calendar.core.model.Reminder
+import pl.pandadev.calendar.core.model.ReminderDefaults
 import pl.pandadev.calendar.core.model.ReminderSerializer
 import pl.pandadev.calendar.core.model.SyncedEntity
 import pl.pandadev.calendar.core.model.TimeRange
@@ -108,6 +112,9 @@ class LocalStore internal constructor(
     suspend fun <T : SyncedEntity> get(kind: EntityKind<T>, id: String): T? =
         db.entities().find(kind.type, id)?.let { decode(kind, it) }
 
+    /** Emits now and after every change to the family data, made here or arriving from another phone. */
+    fun observeDataChanges(): Flow<Unit> = db.entities().observeWrites().map { }
+
     /** All entities of a kind that aren't deleted, updated on every change. */
     fun <T : SyncedEntity> observeAll(kind: EntityKind<T>): Flow<List<T>> =
         db.entities().observeVisible(kind.type).map { rows -> rows.mapNotNull { decode(kind, it) } }
@@ -129,7 +136,7 @@ class LocalStore internal constructor(
 
     /** This phone's reminders for [eventId], or null if not set here (the defaults apply). */
     suspend fun reminders(eventId: String): List<Reminder>? =
-        db.reminders().find(eventId)?.let { EntityCodec.json.decodeFromString(remindersSerializer, it.reminders) }
+        db.reminders().find(eventId)?.let { row -> decodeOrNull { decodeReminders(row.reminders) } }
 
     /** Sets this phone's reminders for [event]. Local only: no op is created. */
     suspend fun setReminders(event: Event, reminders: List<Reminder>): SaveResult {
@@ -138,6 +145,65 @@ class LocalStore internal constructor(
         db.reminders().upsert(ReminderSetRow(event.id, EntityCodec.json.encodeToString(remindersSerializer, reminders)))
         return SaveResult.Saved
     }
+
+    /** Removes this phone's own reminders for [eventId], so the defaults apply to it again. */
+    suspend fun clearReminders(eventId: String) {
+        db.reminders().delete(eventId)
+    }
+
+    /** This phone's reminder sets by event id, updated on every change. Unreadable sets are left out. */
+    fun observeReminderSets(): Flow<Map<String, List<Reminder>>> =
+        db.reminders().observeAll().map { rows ->
+            rows.mapNotNull { row ->
+                decodeOrNull { decodeReminders(row.reminders) }?.let { row.eventId to it }
+            }.toMap()
+        }
+
+    /**
+     * This phone's default reminders (doc/data-model.md, Local-only data). Until they are changed
+     * here: [ReminderDefaults.initial] for the member who uses this phone.
+     */
+    fun observeReminderDefaults(): Flow<ReminderDefaults> =
+        combine(db.localValues().observe(KEY_REMINDER_DEFAULTS), observeMyMemberId()) { text, me ->
+            text?.let { decodeOrNull { EntityCodec.json.decodeFromString(ReminderDefaults.serializer(), it) } }
+                ?: ReminderDefaults.initial(me)
+        }
+
+    suspend fun setReminderDefaults(defaults: ReminderDefaults) {
+        val text = EntityCodec.json.encodeToString(ReminderDefaults.serializer(), defaults)
+        db.localValues().put(LocalValueRow(KEY_REMINDER_DEFAULTS, text))
+    }
+
+    /** Until when this phone has shown reminders; null before reminders were first checked. */
+    suspend fun remindersShownUntil(): Instant? =
+        db.localValues().get(KEY_REMINDERS_SHOWN_UNTIL)?.let { decodeOrNull { Instant.parse(it) } }
+
+    suspend fun setRemindersShownUntil(time: Instant) {
+        db.localValues().put(LocalValueRow(KEY_REMINDERS_SHOWN_UNTIL, time.toString()))
+    }
+
+    /** Whether this phone has already asked to allow notifications; it asks once (SEC-PLT-7). */
+    suspend fun notificationsAsked(): Boolean = db.localValues().get(KEY_NOTIFICATIONS_ASKED) != null
+
+    suspend fun setNotificationsAsked() {
+        db.localValues().put(LocalValueRow(KEY_NOTIFICATIONS_ASKED, "true"))
+    }
+
+    private fun decodeReminders(text: String): List<Reminder> =
+        EntityCodec.json.decodeFromString(remindersSerializer, text)
+
+    /**
+     * Reminder values are written only by this app; one it can't read (from another version)
+     * counts as unset. [SerializationException] is an [IllegalArgumentException].
+     */
+    private inline fun <T> decodeOrNull(decode: () -> T): T? =
+        try {
+            decode()
+        } catch (e: IllegalArgumentException) {
+            null
+        } catch (e: DateTimeException) {
+            null
+        }
 
     /**
      * Merges ops from another phone (or a snapshot) with the per-field rules. Returns how many
@@ -335,6 +401,9 @@ class LocalStore internal constructor(
         private const val KEY_MY_MEMBER = "member.me"
         private const val KEY_LAST_SEQ = "sync.lastSeq"
         private const val APPLIED_PREFIX = "sync.applied."
+        private const val KEY_REMINDER_DEFAULTS = "reminders.defaults"
+        private const val KEY_REMINDERS_SHOWN_UNTIL = "reminders.shownUntil"
+        private const val KEY_NOTIFICATIONS_ASKED = "notifications.asked"
 
         internal fun appliedKey(deviceId: String): String = APPLIED_PREFIX + deviceId
 

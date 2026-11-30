@@ -19,6 +19,9 @@ import pl.pandadev.calendar.core.model.EntityType
 import pl.pandadev.calendar.core.model.Event
 import pl.pandadev.calendar.core.model.IdGenerator
 import pl.pandadev.calendar.core.model.Problem
+import pl.pandadev.calendar.core.model.Reminder
+import pl.pandadev.calendar.core.model.ReminderDefaults
+import pl.pandadev.calendar.core.model.Reminders
 import pl.pandadev.calendar.core.model.Series
 import pl.pandadev.calendar.core.model.SeriesChange
 import pl.pandadev.calendar.core.model.Validation
@@ -59,7 +62,13 @@ data class EditorUiState(
     val saving: Boolean = false,
     /** Saved or deleted: the screen closes. */
     val finished: Boolean = false,
-)
+    /** This phone's default reminders. */
+    val reminderDefaults: ReminderDefaults = ReminderDefaults(),
+) {
+    /** The reminders shown: the event's own on this phone, or the defaults that apply to it. */
+    val reminders: List<Reminder>
+        get() = form?.let { it.reminders ?: it.defaultReminders(reminderDefaults) }.orEmpty()
+}
 
 /** Creates an event on [date], or edits [eventId] (its occurrence at [occurrence] if it repeats). */
 class EventEditorViewModel(
@@ -87,6 +96,11 @@ class EventEditorViewModel(
         viewModelScope.launch {
             store.observeFamily().collect { family -> mutableState.update { it.copy(family = family) } }
         }
+        viewModelScope.launch {
+            store.observeReminderDefaults().collect { defaults ->
+                mutableState.update { it.copy(reminderDefaults = defaults) }
+            }
+        }
         viewModelScope.launch { load() }
     }
 
@@ -94,6 +108,16 @@ class EventEditorViewModel(
         val form = current.form ?: return@update current
         val updated = change(form)
         current.copy(form = updated, problems = problemsOf(updated))
+    }
+
+    /** Adds [reminder] to the shown ones; from then on the event has its own reminders on this phone. */
+    fun addReminder(reminder: Reminder) = editReminders { (it + reminder).distinct() }
+
+    fun removeReminder(reminder: Reminder) = editReminders { it - reminder }
+
+    private fun editReminders(change: (List<Reminder>) -> List<Reminder>) {
+        val shown = mutableState.value.reminders
+        edit { it.copy(reminders = change(shown).sortedWith(REMINDER_ORDER)) }
     }
 
     fun save() {
@@ -113,11 +137,21 @@ class EventEditorViewModel(
         }
         val series = original
         val start = occurrenceStart
+        val initial = initialForm
+        val remindersChanged = form.reminders != initial?.reminders
         when {
-            series == null || start == null -> commit { store.save(event) }
-            form == initialForm -> mutableState.update { it.copy(finished = true) }
+            series == null || start == null -> commit {
+                val result = store.save(event)
+                if (result.isSaved()) saveReminders(event, form, remindersChanged) ?: result else result
+            }
+            // Reminders apply to every occurrence, so changing only them needs no choice.
+            form.withoutReminders() == initial?.withoutReminders() ->
+                if (remindersChanged) {
+                    commit { saveReminders(series, form, changed = true) ?: SaveResult.Saved }
+                } else {
+                    mutableState.update { it.copy(finished = true) }
+                }
             else -> {
-                val initial = initialForm
                 val repeatChanged =
                     initial == null || form.repeat != initial.repeat || form.customRule != initial.customRule
                 val prompt = SeriesPrompt(
@@ -160,6 +194,7 @@ class EventEditorViewModel(
         val start = occurrenceStart ?: return
         val form = current.form ?: return
         val calendar = calendarId ?: series.calendarId
+        val remindersChanged = form.reminders != initialForm?.reminders
         mutableState.update { it.copy(seriesPrompt = null) }
         commit {
             val overrides = store.overrides(series.id)
@@ -178,9 +213,35 @@ class EventEditorViewModel(
                     Scope.ALL -> Series.deleteAll(series)
                 }
             }
-            applyChange(change)
+            val result = applyChange(change)
+            // The edited occurrence is now the new override or series, or still the series. A
+            // changed occurrence follows its series' reminders; a split-off series needs its own.
+            val target = change.save.firstOrNull { it.id == newId } ?: change.save.firstOrNull { it.id == series.id }
+            if (prompt.action == SeriesAction.SAVE && target != null && result.isSaved()) {
+                saveReminders(target, form, remindersChanged || scope == Scope.FOLLOWING) ?: result
+            } else {
+                result
+            }
         }
     }
+
+    /**
+     * Stores the form's reminders for [target] if [changed]: its own set, or none so that the
+     * defaults apply. Returns a problem, or null when done.
+     */
+    private suspend fun saveReminders(target: Event, form: EventForm, changed: Boolean): SaveResult? {
+        if (!changed) return null
+        val reminders = form.reminders
+        if (reminders == null) {
+            store.clearReminders(target.id)
+            return null
+        }
+        return store.setReminders(target, reminders).takeIf { it is SaveResult.Invalid }
+    }
+
+    private fun SaveResult.isSaved(): Boolean = this == SaveResult.Saved || this == SaveResult.Unchanged
+
+    private fun EventForm.withoutReminders(): EventForm = copy(reminders = null)
 
     private suspend fun applyChange(change: SeriesChange): SaveResult =
         store.saveAll(change.save, deleteEventIds = change.deleteIds)
@@ -214,7 +275,7 @@ class EventEditorViewModel(
                 EventForm.new(date ?: now.toLocalDate(), now, store.observeMyMemberId().first())
             }
             loaded == null || loaded.deleted -> null
-            else -> EventForm.from(loaded, zone(), occurrenceStart)
+            else -> EventForm.from(loaded, zone(), occurrenceStart).copy(reminders = ownReminders(loaded))
         }
         initialForm = form
         mutableState.update {
@@ -225,6 +286,10 @@ class EventEditorViewModel(
             }
         }
     }
+
+    /** This phone's reminders for [event] (or its series); null while it follows the defaults. */
+    private suspend fun ownReminders(event: Event): List<Reminder>? =
+        Reminders.ownSet(event, store.observeReminderSets().first())
 
     private fun problemsOf(form: EventForm): Set<Problem> =
         Validation.problems(form.toEvent(original, newId, calendarId.orEmpty())).toSet()

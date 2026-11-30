@@ -67,7 +67,7 @@ The local DB is the source of truth on each phone, and the UI reads only the loc
 ## Platform constraints we design around
 
 - **Background work.** Periodic WorkManager jobs run at most every 15 minutes, and Doze, App Standby buckets and manufacturer battery savers can delay them further. So the app syncs when opened, after each local change and periodically, and never depends on exact background timing.
-- **Reminders** use exact alarms (calendar apps may declare `USE_EXACT_ALARM`) and are rescheduled after reboot, app update and time-zone change.
+- **Reminders** use one exact alarm (calendar apps may declare `USE_EXACT_ALARM`), set for the next reminder. When it goes off, the app shows what's due and sets the alarm for the next one. It's set again after every change to the events (made here or synced), this phone's reminders or its defaults, and after a reboot, an app update, or a clock, time-zone or language change. A reminder missed while the phone was off is shown late if its event hasn't ended, up to 7 days late. The plan is computed in `:core` (`ReminderPlanner`), so it's tested without a phone.
 - **Local network.** Not used in v1. Apps targeting Android 17 need the `ACCESS_LOCAL_NETWORK` runtime permission for LAN traffic, which matters only if a Wi-Fi transport is added later.
 - **Storage bucket.** Versioning keeps deleted or overwritten objects for 30 days, and the phones can re-seed the bucket from their local copies (see [sync.md](sync.md#failure-and-edge-cases)).
 - **Clock.** S3 request signing fails if the phone's clock is more than 15 minutes off; the client corrects for this using the server's `Date` header.

@@ -204,4 +204,57 @@
     <string name="try_again">Try again</string>
     <string name="choose_member_title">Who uses this phone?</string>
     <string name="choose_member_intro">Pick yourself. Your events are shown as \"Me\".</string>
+
+    <!-- Reminders -->
+    <string name="reminders_title">Reminders</string>
+    <string name="reminder_add">Add reminder</string>
+    <string name="reminder_remove">Remove reminder</string>
+    <string name="reminder_none">None</string>
+    <string name="reminder_at_start">When it starts</string>
+    <plurals name="reminder_minutes_before">
+        <item quantity="one">%1$d min before</item>
+        <item quantity="other">%1$d min before</item>
+    </plurals>
+    <plurals name="reminder_hours_before">
+        <item quantity="one">%1$d hour before</item>
+        <item quantity="other">%1$d hours before</item>
+    </plurals>
+    <plurals name="reminder_days_before">
+        <item quantity="one">%1$d day before</item>
+        <item quantity="other">%1$d days before</item>
+    </plurals>
+    <plurals name="reminder_weeks_before">
+        <item quantity="one">%1$d week before</item>
+        <item quantity="other">%1$d weeks before</item>
+    </plurals>
+    <string name="reminder_on_the_day">On the day at %1$s</string>
+    <plurals name="reminder_days_before_at">
+        <item quantity="one">%1$d day before at %2$s</item>
+        <item quantity="other">%1$d days before at %2$s</item>
+    </plurals>
+    <plurals name="reminder_weeks_before_at">
+        <item quantity="one">%1$d week before at %2$s</item>
+        <item quantity="other">%1$d weeks before at %2$s</item>
+    </plurals>
+    <string name="reminders_hint">Reminders are only on this phone.</string>
+    <string name="reminders_hint_defaults">From your defaults. Reminders are only on this phone.</string>
+    <string name="reminders_defaults_intro">For events without their own reminders on this phone, including events added on other phones.</string>
+    <string name="reminders_default_timed">Events with a time</string>
+    <string name="reminders_default_all_day">All-day events</string>
+    <string name="reminders_default_members">Whose events</string>
+    <string name="reminders_default_nobody">Nobody</string>
+    <string name="reminders_members_hint">Events for everyone count for each person.</string>
+    <string name="notifications_off">Notifications are off, so reminders can\'t alert you.</string>
+    <string name="notifications_turn_on">Turn on</string>
+    <string name="notification_channel_reminders">Event reminders</string>
+    <string name="notification_channel_reminders_description">Reminders you set for events on this phone</string>
+    <string name="notification_reminder_public">Event reminder</string>
+    <string name="notification_tomorrow">Tomorrow</string>
+    <string name="notification_time">%1$s, %2$s</string>
+    <string name="notification_time_range">%1$s, %2$s – %3$s</string>
+    <string name="notification_all_day">%1$s, all day</string>
+    <string name="notifications_ask_title">Allow notifications?</string>
+    <string name="notifications_ask_text">Reminders for your events appear as notifications. Which events get them is set in Family → Reminders.</string>
+    <string name="notifications_ask_continue">Continue</string>
+    <string name="notifications_ask_later">Not now</string>
 </resources>

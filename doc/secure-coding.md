@@ -61,7 +61,7 @@ What we protect and against whom is in [security.md](security.md). In short:
 
   No camera (the Google code scanner doesn't need it), location, contacts or storage permissions.
 - **SEC-PLT-8** Photos are picked with the system Photo Picker and PDFs with the "Open document" picker. No broad media or file permissions.
-- **SEC-PLT-9** Reminder notifications use `VISIBILITY_PRIVATE` with a public version ("Event reminder"), so event titles don't appear on the lock screen unless the phone's settings allow it.
+- **SEC-PLT-9** Reminder notifications use `VISIBILITY_PRIVATE` with a public version ("Event reminder"), so event titles don't appear on the lock screen unless the phone's settings allow it. Tapping one opens the main activity with the event's id; as that activity is exported, the id is checked and only chooses which event to show.
 
 ## Code quality and supply chain (MASVS-CODE)
 

@@ -228,4 +228,69 @@
     <string name="try_again">Spróbuj ponownie</string>
     <string name="choose_member_title">Kto używa tego telefonu?</string>
     <string name="choose_member_intro">Wybierz siebie. Twoje wydarzenia będą oznaczone jako „Ja”.</string>
+
+    <!-- Przypomnienia -->
+    <string name="reminders_title">Przypomnienia</string>
+    <string name="reminder_add">Dodaj przypomnienie</string>
+    <string name="reminder_remove">Usuń przypomnienie</string>
+    <string name="reminder_none">Brak</string>
+    <string name="reminder_at_start">W chwili rozpoczęcia</string>
+    <plurals name="reminder_minutes_before">
+        <item quantity="one">%1$d minutę przed</item>
+        <item quantity="few">%1$d minuty przed</item>
+        <item quantity="many">%1$d minut przed</item>
+        <item quantity="other">%1$d minuty przed</item>
+    </plurals>
+    <plurals name="reminder_hours_before">
+        <item quantity="one">%1$d godzinę przed</item>
+        <item quantity="few">%1$d godziny przed</item>
+        <item quantity="many">%1$d godzin przed</item>
+        <item quantity="other">%1$d godziny przed</item>
+    </plurals>
+    <plurals name="reminder_days_before">
+        <item quantity="one">%1$d dzień przed</item>
+        <item quantity="few">%1$d dni przed</item>
+        <item quantity="many">%1$d dni przed</item>
+        <item quantity="other">%1$d dnia przed</item>
+    </plurals>
+    <plurals name="reminder_weeks_before">
+        <item quantity="one">%1$d tydzień przed</item>
+        <item quantity="few">%1$d tygodnie przed</item>
+        <item quantity="many">%1$d tygodni przed</item>
+        <item quantity="other">%1$d tygodnia przed</item>
+    </plurals>
+    <string name="reminder_on_the_day">W dniu wydarzenia o %1$s</string>
+    <plurals name="reminder_days_before_at">
+        <item quantity="one">%1$d dzień przed, o %2$s</item>
+        <item quantity="few">%1$d dni przed, o %2$s</item>
+        <item quantity="many">%1$d dni przed, o %2$s</item>
+        <item quantity="other">%1$d dnia przed, o %2$s</item>
+    </plurals>
+    <plurals name="reminder_weeks_before_at">
+        <item quantity="one">%1$d tydzień przed, o %2$s</item>
+        <item quantity="few">%1$d tygodnie przed, o %2$s</item>
+        <item quantity="many">%1$d tygodni przed, o %2$s</item>
+        <item quantity="other">%1$d tygodnia przed, o %2$s</item>
+    </plurals>
+    <string name="reminders_hint">Przypomnienia są tylko na tym telefonie.</string>
+    <string name="reminders_hint_defaults">Z ustawień domyślnych. Przypomnienia są tylko na tym telefonie.</string>
+    <string name="reminders_defaults_intro">Dla wydarzeń bez własnych przypomnień na tym telefonie, także tych dodanych na innych telefonach.</string>
+    <string name="reminders_default_timed">Wydarzenia o określonej godzinie</string>
+    <string name="reminders_default_all_day">Wydarzenia całodniowe</string>
+    <string name="reminders_default_members">Czyje wydarzenia</string>
+    <string name="reminders_default_nobody">Niczyje</string>
+    <string name="reminders_members_hint">Wydarzenia dla wszystkich liczą się dla każdej osoby.</string>
+    <string name="notifications_off">Powiadomienia są wyłączone, więc przypomnienia się nie pojawią.</string>
+    <string name="notifications_turn_on">Włącz</string>
+    <string name="notification_channel_reminders">Przypomnienia o wydarzeniach</string>
+    <string name="notification_channel_reminders_description">Przypomnienia ustawione na tym telefonie</string>
+    <string name="notification_reminder_public">Przypomnienie o wydarzeniu</string>
+    <string name="notification_tomorrow">Jutro</string>
+    <string name="notification_time">%1$s, %2$s</string>
+    <string name="notification_time_range">%1$s, %2$s – %3$s</string>
+    <string name="notification_all_day">%1$s, cały dzień</string>
+    <string name="notifications_ask_title">Zezwolić na powiadomienia?</string>
+    <string name="notifications_ask_text">Przypomnienia o wydarzeniach pojawiają się jako powiadomienia. Które wydarzenia je dostają, ustawisz w Rodzina → Przypomnienia.</string>
+    <string name="notifications_ask_continue">Dalej</string>
+    <string name="notifications_ask_later">Nie teraz</string>
 </resources>

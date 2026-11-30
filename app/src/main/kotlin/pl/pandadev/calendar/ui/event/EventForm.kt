@@ -12,6 +12,8 @@ import pl.pandadev.calendar.core.model.Event
 import pl.pandadev.calendar.core.model.EventTime
 import pl.pandadev.calendar.core.model.Recurrence
 import pl.pandadev.calendar.core.model.RecurrenceRule
+import pl.pandadev.calendar.core.model.Reminder
+import pl.pandadev.calendar.core.model.ReminderDefaults
 import pl.pandadev.calendar.core.model.firstDate
 import pl.pandadev.calendar.core.model.movedTo
 
@@ -39,6 +41,11 @@ data class EventForm(
     val customRule: String? = null,
     /** The rule as stored when editing began, kept as written while the repeat options don't change. */
     val originalRule: String? = null,
+    /**
+     * This phone's own reminders for the event; null while it follows the defaults. Not synced
+     * (doc/data-model.md, Local-only data).
+     */
+    val reminders: List<Reminder>? = null,
 ) {
     private val start: LocalDateTime get() = LocalDateTime.of(startDate, startTime)
     private val end: LocalDateTime get() = LocalDateTime.of(endDate, endTime)
@@ -52,8 +59,9 @@ data class EventForm(
 
     fun withEndTime(time: LocalTime): EventForm = copy(endTime = time)
 
+    /** Reminders of the other kind don't fit, so the event goes back to the defaults. */
     fun withAllDay(on: Boolean): EventForm {
-        val switched = copy(allDay = on)
+        val switched = copy(allDay = on, reminders = if (on == allDay) reminders else null)
         return when {
             on && endDate.isBefore(startDate) -> switched.copy(endDate = startDate)
             !on && !end.isAfter(start) -> switched.withEnd(start.plus(DEFAULT_LENGTH))
@@ -62,6 +70,9 @@ data class EventForm(
     }
 
     fun withRepeat(value: Repeat?): EventForm = copy(repeat = value, customRule = null)
+
+    /** The defaults that apply to the event as it's filled in now: they depend on who it's for and on "All day". */
+    fun defaultReminders(defaults: ReminderDefaults): List<Reminder> = defaults.forEvent(toEvent(null, "", ""))
 
     fun withEveryone(): EventForm = copy(everyone = true, memberIds = emptySet())
 

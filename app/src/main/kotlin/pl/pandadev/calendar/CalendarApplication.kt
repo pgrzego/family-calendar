@@ -13,5 +13,6 @@ class CalendarApplication : Application(), SyncEngineProvider {
     override fun onCreate() {
         super.onCreate()
         container.startSyncTriggers()
+        container.startReminderTriggers()
     }
 }

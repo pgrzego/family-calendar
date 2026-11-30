@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.stateIn
 import pl.pandadev.calendar.core.model.EntityKind
 import pl.pandadev.calendar.data.local.LocalStore
 import pl.pandadev.calendar.data.sync.SyncEngine
+import pl.pandadev.calendar.reminders.EventLink
 import pl.pandadev.calendar.ui.setup.SetupScreen
 import pl.pandadev.calendar.ui.sync.ChooseMemberScreen
 import pl.pandadev.calendar.ui.sync.DownloadingScreen
@@ -58,9 +59,12 @@ class AppViewModel(store: LocalStore, sync: SyncEngine) : ViewModel() {
     }
 }
 
-/** Root of the UI: family setup or joining on first launch, the main screens afterwards. */
+/**
+ * Root of the UI: family setup or joining on first launch, the main screens afterwards.
+ * [eventToOpen] comes from a tapped reminder; it waits until the main screens show.
+ */
 @Composable
-fun App() {
+fun App(eventToOpen: EventLink?, onEventOpened: () -> Unit) {
     val viewModel = containerViewModel { AppViewModel(it.localStore, it.syncEngine) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     when (state) {
@@ -68,7 +72,7 @@ fun App() {
         AppState.NeedsSetup -> FirstLaunch()
         AppState.Downloading -> DownloadingScreen()
         AppState.ChooseMember -> ChooseMemberScreen()
-        AppState.Ready -> MainNavigation()
+        AppState.Ready -> MainNavigation(eventToOpen, onEventOpened)
     }
 }
 

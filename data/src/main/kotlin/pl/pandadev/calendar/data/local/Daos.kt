@@ -21,6 +21,10 @@ internal interface EntityDao {
     @Query("SELECT * FROM synced_entity WHERE type = :type AND deleted = 0 AND decodable = 1")
     fun observeVisible(type: EntityType): Flow<List<EntityRow>>
 
+    /** Room runs this again after every write to the table, so it emits on every change. */
+    @Query("SELECT COUNT(*) FROM synced_entity")
+    fun observeWrites(): Flow<Int>
+
     @Query(
         "SELECT * FROM synced_entity WHERE type = :type AND deleted = 0 AND decodable = 1 " +
             "AND range_start < :toMillis AND (recurring = 1 OR range_end > :fromMillis)",
@@ -80,6 +84,9 @@ internal interface LocalValueDao {
 internal interface ReminderDao {
     @Query("SELECT * FROM reminder_set WHERE event_id = :eventId")
     suspend fun find(eventId: String): ReminderSetRow?
+
+    @Query("SELECT * FROM reminder_set")
+    fun observeAll(): Flow<List<ReminderSetRow>>
 
     @Upsert
     suspend fun upsert(row: ReminderSetRow)

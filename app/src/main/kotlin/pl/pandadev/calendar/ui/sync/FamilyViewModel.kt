@@ -9,8 +9,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import pl.pandadev.calendar.core.model.Device
 import pl.pandadev.calendar.core.model.EntityKind
+import pl.pandadev.calendar.core.model.ReminderDefaults
 import pl.pandadev.calendar.data.local.LocalStore
 import pl.pandadev.calendar.data.sync.SyncEngine
 import pl.pandadev.calendar.data.sync.SyncScheduler
@@ -24,10 +26,11 @@ data class FamilyUiState(
     val devices: List<Device>,
     val thisDeviceId: String,
     val now: Instant,
+    val reminderDefaults: ReminderDefaults,
 )
 
 class FamilyViewModel(
-    store: LocalStore,
+    private val store: LocalStore,
     engine: SyncEngine,
     private val scheduler: SyncScheduler,
     private val clock: Clock,
@@ -37,11 +40,17 @@ class FamilyViewModel(
         engine.observeStatus(),
         store.observeAll(EntityKind.DEVICE),
         flow { emit(store.deviceId()) },
-    ) { family, sync, devices, deviceId ->
-        FamilyUiState(family, sync, devices.filterNot { it.retired }.sortedBy { it.label }, deviceId, clock.instant())
+        store.observeReminderDefaults(),
+    ) { family, sync, devices, deviceId, defaults ->
+        val phones = devices.filterNot { it.retired }.sortedBy { it.label }
+        FamilyUiState(family, sync, phones, deviceId, clock.instant(), defaults)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     fun syncNow() = scheduler.syncNow()
+
+    fun setReminderDefaults(defaults: ReminderDefaults) {
+        viewModelScope.launch { store.setReminderDefaults(defaults) }
+    }
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L

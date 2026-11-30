@@ -238,7 +238,7 @@ private fun unitOf(frequency: Frequency): Int = when (frequency) {
 }
 
 @Composable
-private fun ChoiceRow(selected: Boolean, text: String, onClick: () -> Unit) {
+internal fun ChoiceRow(selected: Boolean, text: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

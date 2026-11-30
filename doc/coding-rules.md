@@ -15,7 +15,7 @@ Use the latest stable version of each item at project start, pin it in `gradle/l
 | UI state | ViewModel + Kotlin coroutines and `Flow` | Keeps screen state across rotation; async code without callbacks |
 | Local DB | Room (with KSP) | Typed layer over SQLite; queries checked at compile time |
 | Background work | WorkManager | Runs sync jobs reliably, respecting battery rules |
-| Preferences | DataStore | Non-secret settings (theme, filters, default reminders) |
+| Preferences | DataStore | Non-secret settings (theme, filters). Default reminders are kept in Room, next to the reminders they apply to. |
 | Serialization | kotlinx.serialization (JSON) | Bundle, snapshot and state file formats |
 | Crypto | Tink (`tink-android`) | Google's misuse-resistant crypto library |
 | Storage client | AWS SDK for Kotlin, S3 client, pointed at the OVH endpoint | Signs and sends S3 requests; supports custom endpoints |
@@ -30,9 +30,9 @@ Three Gradle modules; dependencies point inward only (`app → data → core`):
 
 | Module | Kind | Contents |
 |---|---|---|
-| `:core` | Pure Kotlin (JVM), no Android imports | Domain model, HLC, merge rules, bundle/snapshot codecs, recurrence expansion, validation |
-| `:data` | Android library | Room DB and DAOs, repositories, `SecretStore`, crypto, `Mailbox` (S3), sync workers, reminder scheduling, importers |
-| `:app` | Android application | Compose screens, navigation, ViewModels, theme, `AppContainer` (dependency wiring), manifest |
+| `:core` | Pure Kotlin (JVM), no Android imports | Domain model, HLC, merge rules, bundle/snapshot codecs, recurrence expansion, validation, which reminders go off when |
+| `:data` | Android library | Room DB and DAOs, repositories, `SecretStore`, crypto, `Mailbox` (S3), sync workers, importers |
+| `:app` | Android application | Compose screens, navigation, ViewModels, theme, `AppContainer` (dependency wiring), reminder alarms and notifications (they need the app's texts), manifest |
 
 Packages start with `pl.pandadev.calendar` (`.core`, `.data` for the libraries). Inside each module, organise packages by feature (`agenda`, `month`, `event`, `family`, `sync`, `importing`), not by technical type.
 

@@ -16,6 +16,8 @@ import pl.pandadev.calendar.core.model.EventSourceType
 import pl.pandadev.calendar.core.model.EventTime
 import pl.pandadev.calendar.core.model.Frequency
 import pl.pandadev.calendar.core.model.Recurrence
+import pl.pandadev.calendar.core.model.Reminder
+import pl.pandadev.calendar.core.model.ReminderDefaults
 
 class EventFormTest {
     private val warsaw = ZoneId.of("Europe/Warsaw")
@@ -83,6 +85,22 @@ class EventFormTest {
             zone = warsaw,
         )
         assertEquals(LocalTime.of(19, 0), form.withAllDay(false).endTime)
+    }
+
+    @Test
+    fun defaultRemindersFollowWhoAndAllDay() {
+        val defaults = ReminderDefaults.initial(me)
+        val form = EventForm.new(today, now, me)
+        assertEquals(listOf(Reminder.MinutesBefore(30)), form.defaultReminders(defaults))
+        assertEquals(listOf(defaults.allDay), form.withAllDay(true).defaultReminders(defaults))
+        assertEquals(emptyList<Reminder>(), form.toggleMember(kid).toggleMember(me).defaultReminders(defaults))
+    }
+
+    @Test
+    fun switchingAllDayDropsOwnReminders() {
+        val form = EventForm.new(today, now, me).copy(reminders = listOf(Reminder.MinutesBefore(10)))
+        assertEquals(null, form.withAllDay(true).reminders)
+        assertEquals(listOf(Reminder.MinutesBefore(10)), form.withAllDay(false).reminders)
     }
 
     @Test
