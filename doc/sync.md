@@ -154,7 +154,7 @@ If a bundle's `schema` is newer than the app understands, the app stops applying
 
 Security details are in [security.md](security.md#pairing).
 
-- **First phone**: enter the bucket name and this phone's access key → `family.bin` doesn't exist → create the family, secret and members → upload `family.bin` and a first snapshot → show the recovery code.
+- **First phone**: enter the bucket name and this phone's access key → `family.bin` doesn't exist → create the family, secret and members → upload `family.bin` and a first snapshot → show the recovery code. The secret is kept on the phone before the upload, so if the upload reaches the bucket but its answer is lost, trying again recognises the phone's own `family.bin` (it opens with that secret) and carries on.
 - **Joining phone**: the owner creates an access key for it in OVH → on a paired phone, "Add phone" takes that key and shows a QR code → the joining phone scans it → decrypts `family.bin` to verify the family secret → downloads the newest snapshot (from any device) → applies bundles newer than the snapshot's `vector` → uploads its own state file. It gets a new `deviceId` and starts at `seq = 1`.
 
 ## Failure and edge cases
@@ -183,6 +183,7 @@ Security details are in [security.md](security.md#pairing).
 - Not yet: snapshots (a joining phone applies every bundle from the start, which works because nothing is cleaned up yet), the gap rule's snapshot fallback (a missing bundle makes that device wait and shows "Waiting for changes"), cleanup, recovery-code restore, removing a phone, attachments and blobs.
 - Bundles are capped at 500 ops; a bundle over 1 MB compressed is rebuilt with half as many ops.
 - The S3 client sends no optional checksums (`WHEN_REQUIRED`), which S3-compatible services don't all accept.
+- All storage work runs off the main thread, including closing the client: that shuts down TLS connections, which writes to the network.
 
 ## Future transports
 

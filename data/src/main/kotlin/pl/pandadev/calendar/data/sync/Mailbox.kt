@@ -15,6 +15,7 @@ interface Mailbox : AutoCloseable {
 
     suspend fun delete(key: String)
 
+    /** Releases connections. This may write to the network, so never call it on the main thread. */
     override fun close() {}
 }
 

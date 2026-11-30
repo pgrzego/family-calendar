@@ -7,9 +7,12 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -121,6 +124,35 @@ class SyncEngineTest {
         assertEquals("City pool", storeA.get(EntityKind.EVENT, swimming.id)?.location)
         assertEquals(2, storeA.observeAll(EntityKind.DEVICE).first().size)
         assertTrue(storeB.deviceId() in engineA.observeStatus().first().peers)
+    }
+
+    @Test
+    fun storageIsNeverUsedOnTheMainThread() = runBlocking<Unit> {
+        // The screens call the engine from the main thread; a real connection would crash there.
+        withContext(Dispatchers.Main) {
+            val (_, engineA) = firstPhone()
+            assertTrue(engineA.sync() is SyncResult.Done)
+            val (_, engineB) = secondPhone(engineA)
+            assertTrue(engineB.sync() is SyncResult.Done)
+        }
+    }
+
+    @Test
+    fun setupInterruptedAfterTheUploadCanBeRetried() = runBlocking<Unit> {
+        val (store, engine) = phone(1)
+        assertEquals(SaveResult.Saved, store.saveAll(listOf(family, calendar, me, partner), myMemberId = me.id))
+        storage.loseNextPutAnswer = true
+        assertEquals(
+            SetupResult.Failed(SyncError.OFFLINE),
+            engine.setUpFirstPhone(FakeStorage.BUCKET, "KEYA", "secret-a", "Phone A"),
+        )
+        val uploaded = storage.files.getValue(MailboxKeys.FAMILY)
+
+        val retry = engine.setUpFirstPhone(FakeStorage.BUCKET, "KEYA", "secret-a", "Phone A")
+        assertTrue(retry.toString(), retry is SetupResult.Done)
+        assertArrayEquals(uploaded, storage.files.getValue(MailboxKeys.FAMILY))
+        // The family file matches the secret the phone kept, so another phone can join.
+        secondPhone(engine)
     }
 
     @Test

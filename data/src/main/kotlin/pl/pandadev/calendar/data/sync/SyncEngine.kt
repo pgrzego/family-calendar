@@ -5,11 +5,14 @@ import java.time.Clock
 import java.time.Instant
 import java.time.format.DateTimeParseException
 import java.time.temporal.ChronoUnit
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import pl.pandadev.calendar.core.crypto.Aead
 import pl.pandadev.calendar.core.model.Device
 import pl.pandadev.calendar.core.model.EntityKind
@@ -35,6 +38,9 @@ import pl.pandadev.calendar.data.local.SaveResult
  * Sync through the storage mailbox (doc/sync.md): setting up the first phone, pairing and
  * joining, uploading this phone's ops as bundles and applying other phones' bundles. One run at
  * a time; the workers call [sync].
+ *
+ * Main-safe: storage, Keystore and file work runs on [io]. That includes closing a mailbox, which
+ * shuts down its connections and so writes to the network.
  */
 class SyncEngine internal constructor(
     private val store: LocalStore,
@@ -44,12 +50,16 @@ class SyncEngine internal constructor(
     private val clock: Clock,
     private val randomBytes: (Int) -> ByteArray,
     private val appVersion: String,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private data class Config(val bucket: String, val accessKeyId: String, val familyId: String, val keyEpoch: Int)
 
     private class Session(val config: Config, val deviceId: String, val aead: Aead, val mailbox: Mailbox)
 
     private val mutex = Mutex()
+
+    /** Runs [block] on [io], one at a time. */
+    private suspend fun <T> locked(block: suspend () -> T): T = withContext(io) { mutex.withLock { block() } }
 
     fun observeStatus(): Flow<SyncStatus> = combine(
         store.observeLocalValue(KEY_BUCKET),
@@ -70,36 +80,45 @@ class SyncEngine internal constructor(
     suspend fun isConfigured(): Boolean = loadConfig() != null
 
     /** Uploads local changes, applies other phones' changes and uploads this phone's state. */
-    suspend fun sync(): SyncResult = mutex.withLock { syncLocked() }
+    suspend fun sync(): SyncResult = locked { syncLocked() }
 
     /**
      * First phone: checks the bucket, creates the family secret, uploads `family.bin` and records
      * this phone as a device (doc/sync.md, Pairing and first sync). The local family must exist.
+     *
+     * The secret is stored before the upload. If the upload reached the bucket but the phone never
+     * heard back (connection lost, app closed), trying again finds a `family.bin` that opens with
+     * that secret and carries on, rather than reporting the bucket as taken.
      */
     suspend fun setUpFirstPhone(
         bucket: String,
         accessKeyId: String,
         secretAccessKey: String,
         deviceLabel: String,
-    ): SetupResult = mutex.withLock {
+    ): SetupResult = locked {
         val bucketName = bucket.trim()
         val keyId = accessKeyId.trim()
         val secretKey = secretAccessKey.trim()
         val inputValid = PairingPayload.BUCKET_NAME.matches(bucketName) &&
             PairingPayload.ACCESS_KEY_ID.matches(keyId) &&
             secretKey.isNotEmpty()
-        if (!inputValid) return@withLock SetupResult.InvalidInput
-        if (loadConfig() != null) return@withLock SetupResult.AlreadyConfigured
+        if (!inputValid) return@locked SetupResult.InvalidInput
+        if (loadConfig() != null) return@locked SetupResult.AlreadyConfigured
         val family = store.observeAll(EntityKind.FAMILY).first().firstOrNull()
         val me = store.observeMyMemberId().first()
-        if (family == null || me == null) return@withLock SetupResult.NoFamily
-        val secret = randomBytes(FamilyKeys.SECRET_BYTES)
+        if (family == null || me == null) return@locked SetupResult.NoFamily
+        // Sync isn't configured, so a stored secret comes from an earlier attempt that was interrupted.
+        val secret = secrets.get(SecretName.FAMILY_SECRET)
+            ?: randomBytes(FamilyKeys.SECRET_BYTES).also { secrets.put(SecretName.FAMILY_SECRET, it) }
         try {
             mailboxes.open(bucketName, keyId, secretKey).use { mailbox ->
-                if (mailbox.get(MailboxKeys.FAMILY) != null) return@withLock SetupResult.BucketInUse
-                mailbox.put(MailboxKeys.FAMILY, sealMarker(secret, family.id, FIRST_KEY_EPOCH))
+                val existing = mailbox.get(MailboxKeys.FAMILY)
+                if (existing == null) {
+                    mailbox.put(MailboxKeys.FAMILY, sealMarker(secret, family.id, FIRST_KEY_EPOCH))
+                } else if (!isOwnMarker(existing, secret, family.id)) {
+                    return@locked SetupResult.BucketInUse
+                }
             }
-            secrets.put(SecretName.FAMILY_SECRET, secret)
             secrets.put(SecretName.STORAGE_KEY, secretKey.toByteArray(Charsets.UTF_8))
             saveConfig(Config(bucketName, keyId, family.id, FIRST_KEY_EPOCH))
             val device = Device(store.deviceId(), me, deviceLabel.take(Limits.DEVICE_LABEL_MAX), storageKeyId = keyId)
@@ -116,19 +135,19 @@ class SyncEngine internal constructor(
      * The QR code text for a new phone with its own storage key (doc/security.md, Pairing). The
      * key is tried first, so a mistyped key is caught here rather than on the new phone.
      */
-    suspend fun pairingCode(accessKeyId: String, secretAccessKey: String): PairingCodeResult = mutex.withLock {
+    suspend fun pairingCode(accessKeyId: String, secretAccessKey: String): PairingCodeResult = locked {
         val keyId = accessKeyId.trim()
         val secretKey = secretAccessKey.trim()
         if (!PairingPayload.ACCESS_KEY_ID.matches(keyId) || secretKey.isEmpty()) {
-            return@withLock PairingCodeResult.InvalidInput
+            return@locked PairingCodeResult.InvalidInput
         }
-        val config = loadConfig() ?: return@withLock PairingCodeResult.NotConfigured
+        val config = loadConfig() ?: return@locked PairingCodeResult.NotConfigured
         val secret = secrets.get(SecretName.FAMILY_SECRET)
-            ?: return@withLock PairingCodeResult.Failed(SyncError.SECRETS_MISSING)
+            ?: return@locked PairingCodeResult.Failed(SyncError.SECRETS_MISSING)
         try {
             mailboxes.open(config.bucket, keyId, secretKey).use { mailbox ->
                 if (mailbox.get(MailboxKeys.FAMILY) == null) {
-                    return@withLock PairingCodeResult.Failed(SyncError.BUCKET_NOT_FOUND)
+                    return@locked PairingCodeResult.Failed(SyncError.BUCKET_NOT_FOUND)
                 }
             }
             val payload = PairingPayload(config.familyId, config.keyEpoch, secret, config.bucket, keyId, secretKey)
@@ -146,27 +165,27 @@ class SyncEngine internal constructor(
      * A new phone joins with the scanned code: checks it by decrypting `family.bin`, stores the
      * secrets and downloads the family's data. Then [completeJoin] records which member it is.
      */
-    suspend fun join(code: String): JoinResult = mutex.withLock {
-        val payload = PairingPayload.parse(code) ?: return@withLock JoinResult.InvalidCode
+    suspend fun join(code: String): JoinResult = locked {
+        val payload = PairingPayload.parse(code) ?: return@locked JoinResult.InvalidCode
         val secret = payload.secretCopy()
         try {
             if (loadConfig() != null || store.observeAll(EntityKind.FAMILY).first().isNotEmpty()) {
-                return@withLock JoinResult.AlreadySetUp
+                return@locked JoinResult.AlreadySetUp
             }
             mailboxes.open(payload.bucket, payload.accessKeyId, payload.secretAccessKey).use { mailbox ->
-                val file = mailbox.get(MailboxKeys.FAMILY) ?: return@withLock JoinResult.FamilyNotFound
+                val file = mailbox.get(MailboxKeys.FAMILY) ?: return@locked JoinResult.FamilyNotFound
                 val marker = try {
                     openMarker(file, secret, payload.familyId, payload.keyEpoch)
                 } catch (e: SyncFileException) {
-                    return@withLock JoinResult.WrongCode
+                    return@locked JoinResult.WrongCode
                 }
-                if (marker.family != payload.familyId) return@withLock JoinResult.WrongCode
+                if (marker.family != payload.familyId) return@locked JoinResult.WrongCode
             }
             secrets.put(SecretName.FAMILY_SECRET, secret)
             secrets.put(SecretName.STORAGE_KEY, payload.secretAccessKey.toByteArray(Charsets.UTF_8))
             saveConfig(Config(payload.bucket, payload.accessKeyId, payload.familyId, payload.keyEpoch))
         } catch (e: MailboxException) {
-            return@withLock JoinResult.Failed(SyncError.of(e.kind))
+            return@locked JoinResult.Failed(SyncError.of(e.kind))
         } finally {
             secret.fill(0)
             payload.wipe()
@@ -351,6 +370,14 @@ class SyncEngine internal constructor(
             clearPrefix = FamilyKeys.familyIdBytes(familyId),
         )
     }
+
+    /** True if [file] is a `family.bin` sealed with [secret] for [familyId]: this phone's own upload. */
+    private fun isOwnMarker(file: ByteArray, secret: ByteArray, familyId: String): Boolean =
+        try {
+            openMarker(file, secret, familyId, FIRST_KEY_EPOCH).family == familyId
+        } catch (e: SyncFileException) {
+            false
+        }
 
     private fun openMarker(file: ByteArray, secret: ByteArray, familyId: String, keyEpoch: Int): FamilyMarker {
         val key = FamilyKeys.dataKey(secret, familyId)
