@@ -19,6 +19,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Exported Room schemas, for migration tests.
+    sourceSets {
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
+
     lint {
         lintConfig = rootProject.file("config/lint.xml")
         abortOnError = true
@@ -41,6 +46,9 @@ dependencies {
     // LocalStore exposes Flow in its public API.
     api(libs.kotlinx.coroutines.core)
 
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.tink.android)
+    implementation(libs.aws.sdk.s3)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

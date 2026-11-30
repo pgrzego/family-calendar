@@ -10,6 +10,11 @@ import pl.pandadev.calendar.ui.LocalAppContainer
 import pl.pandadev.calendar.ui.theme.FamilyCalendarTheme
 
 class MainActivity : ComponentActivity() {
+    override fun onStart() {
+        super.onStart()
+        (application as CalendarApplication).container.syncIfConfigured()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

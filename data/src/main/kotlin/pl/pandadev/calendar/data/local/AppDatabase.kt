@@ -1,6 +1,7 @@
 package pl.pandadev.calendar.data.local
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -11,9 +12,19 @@ import androidx.room.RoomDatabase
  * (doc/coding-rules.md, Build and release).
  */
 @Database(
-    entities = [EntityRow::class, OutboxRow::class, LocalValueRow::class, ReminderSetRow::class],
-    version = 1,
+    entities = [
+        EntityRow::class,
+        OutboxRow::class,
+        LocalValueRow::class,
+        ReminderSetRow::class,
+        PreparedBundleRow::class,
+    ],
+    version = 2,
     exportSchema = true,
+    autoMigrations = [
+        // 2: prepared_bundle table for sync.
+        AutoMigration(from = 1, to = 2),
+    ],
 )
 internal abstract class AppDatabase : RoomDatabase() {
     abstract fun entities(): EntityDao
@@ -24,8 +35,10 @@ internal abstract class AppDatabase : RoomDatabase() {
 
     abstract fun reminders(): ReminderDao
 
+    abstract fun preparedBundles(): PreparedBundleDao
+
     companion object {
-        private const val FILE_NAME = "famcal.db"
+        const val FILE_NAME = "famcal.db"
 
         fun open(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, FILE_NAME).build()

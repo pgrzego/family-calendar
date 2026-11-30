@@ -50,6 +50,16 @@ internal data class LocalValueRow(
     val content: String,
 )
 
+/**
+ * The next bundle, sealed and numbered but not yet confirmed as uploaded. It is uploaded again
+ * unchanged until that succeeds, so a `seq` always means the same bytes (doc/sync.md, Push).
+ */
+@Entity(tableName = "prepared_bundle")
+internal class PreparedBundleRow(
+    @PrimaryKey val seq: Long,
+    val bytes: ByteArray,
+)
+
 /** This phone's reminders for one event. Local only, never synced or backed up. */
 @Entity(tableName = "reminder_set")
 internal data class ReminderSetRow(

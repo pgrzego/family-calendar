@@ -13,7 +13,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -33,7 +35,7 @@ import pl.pandadev.calendar.ui.containerViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SetupScreen() {
+fun SetupScreen(onJoin: () -> Unit) {
     val viewModel = containerViewModel { SetupViewModel(it.localStore, it.ids) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val defaultFamilyName = stringResource(R.string.setup_family_name_default)
@@ -77,6 +79,15 @@ fun SetupScreen() {
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.setup_create))
+            }
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            Text(
+                text = stringResource(R.string.join_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(onClick = onJoin, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.join_button))
             }
         }
     }

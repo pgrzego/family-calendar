@@ -145,24 +145,97 @@ class LocalStore internal constructor(
      */
     internal suspend fun applyRemote(ops: List<Op>): Int = writeMutex.withLock {
         val identity = identityLocked()
+        db.withTransaction { applyLocked(identity, ops) }
+    }
+
+    /**
+     * Applies one bundle from another device and records it as applied, in one transaction
+     * (doc/sync.md, Pull). Returns how many entities changed.
+     */
+    internal suspend fun applyBundle(deviceId: String, seq: Long, ops: List<Op>): Int = writeMutex.withLock {
+        val identity = identityLocked()
         db.withTransaction {
-            var changed = 0
-            for (op in ops) {
-                identity.hlc.receive(op.hlc)
-                val current = loadState(op.type, op.id)
-                val next = current.apply(op)
-                if (next !== current) {
-                    db.entities().upsert(rowOf(op.type, op.id, next))
-                    changed++
-                }
-            }
-            identity.hlc.latest?.let { storeClock(it) }
+            val changed = applyLocked(identity, ops)
+            db.localValues().put(LocalValueRow(appliedKey(deviceId), seq.toString()))
             changed
         }
     }
 
     /** Local ops not yet packed into a bundle, oldest first. */
     internal suspend fun pendingOps(): List<Op> = db.outbox().all().map { EntityCodec.decodeOp(it.op) }
+
+    /** How many local changes wait to be uploaded. */
+    fun observePendingCount(): Flow<Int> = db.outbox().observeCount()
+
+    /**
+     * The bundle to upload next. An earlier prepared bundle is returned unchanged; otherwise up to
+     * [maxOps] outbox ops get the next `seq`, are sealed by [seal] and moved out of the outbox, in
+     * one transaction (doc/sync.md, Push). [seal] returns null when the result is too large; it is
+     * then called again with half as many ops. Null when there is nothing to upload.
+     */
+    internal suspend fun prepareBundle(maxOps: Int, seal: (seq: Long, ops: List<Op>) -> ByteArray?): PreparedBundle? =
+        writeMutex.withLock {
+            db.withTransaction {
+                db.preparedBundles().first()?.let { return@withTransaction PreparedBundle(it.seq, it.bytes) }
+                val rows = db.outbox().first(maxOps)
+                if (rows.isEmpty()) return@withTransaction null
+                val seq = (db.localValues().get(KEY_LAST_SEQ)?.toLongOrNull() ?: 0L) + 1
+                var count = rows.size
+                var bytes = seal(seq, rows.map { EntityCodec.decodeOp(it.op) })
+                while (bytes == null && count > 1) {
+                    count /= 2
+                    bytes = seal(seq, rows.take(count).map { EntityCodec.decodeOp(it.op) })
+                }
+                checkNotNull(bytes) { "a single op exceeds the bundle size limit" }
+                db.preparedBundles().insert(PreparedBundleRow(seq, bytes))
+                db.outbox().deleteUpTo(rows[count - 1].position)
+                PreparedBundle(seq, bytes)
+            }
+        }
+
+    /** The prepared bundle [seq] is in the mailbox. */
+    internal suspend fun markUploaded(seq: Long): Unit = writeMutex.withLock {
+        db.withTransaction {
+            db.preparedBundles().delete(seq)
+            db.localValues().put(LocalValueRow(KEY_LAST_SEQ, seq.toString()))
+        }
+    }
+
+    /** The last bundle `seq` this phone uploaded; 0 before the first. */
+    internal suspend fun lastUploadedSeq(): Long = db.localValues().get(KEY_LAST_SEQ)?.toLongOrNull() ?: 0L
+
+    /** The last applied bundle `seq` of every other device. */
+    internal suspend fun appliedSeqs(): Map<String, Long> =
+        db.localValues().withPrefix(APPLIED_PREFIX).mapNotNull { row ->
+            row.content.toLongOrNull()?.let { row.name.removePrefix(APPLIED_PREFIX) to it }
+        }.toMap()
+
+    internal suspend fun localValue(name: String): String? = db.localValues().get(name)
+
+    internal fun observeLocalValue(name: String): Flow<String?> = db.localValues().observe(name)
+
+    /** Stores several local values in one transaction. Never secrets (SEC-STO-2). */
+    internal suspend fun setLocalValues(values: Map<String, String>): Unit = writeMutex.withLock {
+        db.withTransaction {
+            for ((name, content) in values) db.localValues().put(LocalValueRow(name, content))
+        }
+    }
+
+    /** Must run inside a transaction. */
+    private suspend fun applyLocked(identity: Identity, ops: List<Op>): Int {
+        var changed = 0
+        for (op in ops) {
+            identity.hlc.receive(op.hlc)
+            val current = loadState(op.type, op.id)
+            val next = current.apply(op)
+            if (next !== current) {
+                db.entities().upsert(rowOf(op.type, op.id, next))
+                changed++
+            }
+        }
+        identity.hlc.latest?.let { storeClock(it) }
+        return changed
+    }
 
     private suspend fun identityLocked(): Identity {
         cachedIdentity?.let { return it }
@@ -260,6 +333,10 @@ class LocalStore internal constructor(
         private const val KEY_DEVICE_ID = "device.id"
         private const val KEY_HLC_LAST = "hlc.last"
         private const val KEY_MY_MEMBER = "member.me"
+        private const val KEY_LAST_SEQ = "sync.lastSeq"
+        private const val APPLIED_PREFIX = "sync.applied."
+
+        internal fun appliedKey(deviceId: String): String = APPLIED_PREFIX + deviceId
 
         fun create(context: Context, clock: Clock): LocalStore {
             val random = SecureRandom()

@@ -177,6 +177,13 @@ Security details are in [security.md](security.md#pairing).
 - A change made on phone A appears on phone B within seconds when B opens the app, or within about 15 minutes in the background.
 - Battery savers can delay background sync further. Onboarding should suggest excluding the app from battery optimization on brands known to stop background work.
 
+## Implementation status (v1, step 1)
+
+- Done: family marker, bundles, device state files, push with prepared bundles, pull in order per device, first-phone setup, pairing by QR code, background jobs (after edits with a 10 s delay, when the app opens, every 15 minutes).
+- Not yet: snapshots (a joining phone applies every bundle from the start, which works because nothing is cleaned up yet), the gap rule's snapshot fallback (a missing bundle makes that device wait and shows "Waiting for changes"), cleanup, recovery-code restore, removing a phone, attachments and blobs.
+- Bundles are capped at 500 ops; a bundle over 1 MB compressed is rebuilt with half as many ops.
+- The S3 client sends no optional checksums (`WHEN_REQUIRED`), which S3-compatible services don't all accept.
+
 ## Future transports
 
 Bundles, blobs and snapshots are self-contained encrypted files. A same-Wi-Fi or Nearby transport would exchange exactly the same files and the same `applied` cursors; the merge rules don't change.

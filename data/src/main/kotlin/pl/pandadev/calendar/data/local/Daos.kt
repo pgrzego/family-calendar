@@ -38,6 +38,27 @@ internal interface OutboxDao {
 
     @Query("SELECT * FROM outbox ORDER BY position")
     suspend fun all(): List<OutboxRow>
+
+    @Query("SELECT * FROM outbox ORDER BY position LIMIT :limit")
+    suspend fun first(limit: Int): List<OutboxRow>
+
+    @Query("DELETE FROM outbox WHERE position <= :position")
+    suspend fun deleteUpTo(position: Long)
+
+    @Query("SELECT COUNT(*) FROM outbox")
+    fun observeCount(): Flow<Int>
+}
+
+@Dao
+internal interface PreparedBundleDao {
+    @Query("SELECT * FROM prepared_bundle ORDER BY seq LIMIT 1")
+    suspend fun first(): PreparedBundleRow?
+
+    @Insert
+    suspend fun insert(row: PreparedBundleRow)
+
+    @Query("DELETE FROM prepared_bundle WHERE seq = :seq")
+    suspend fun delete(seq: Long)
 }
 
 @Dao
@@ -47,6 +68,9 @@ internal interface LocalValueDao {
 
     @Query("SELECT content FROM local_value WHERE name = :name")
     fun observe(name: String): Flow<String?>
+
+    @Query("SELECT * FROM local_value WHERE name LIKE :prefix || '%'")
+    suspend fun withPrefix(prefix: String): List<LocalValueRow>
 
     @Upsert
     suspend fun put(row: LocalValueRow)

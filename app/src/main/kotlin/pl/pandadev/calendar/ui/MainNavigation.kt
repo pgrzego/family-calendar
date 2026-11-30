@@ -36,6 +36,9 @@ import kotlinx.serialization.Serializable
 import pl.pandadev.calendar.R
 import pl.pandadev.calendar.ui.agenda.AgendaScreen
 import pl.pandadev.calendar.ui.event.EventEditorScreen
+import pl.pandadev.calendar.ui.sync.AddPhoneScreen
+import pl.pandadev.calendar.ui.sync.FamilyScreen
+import pl.pandadev.calendar.ui.sync.StorageSetupScreen
 
 @Serializable
 data object AgendaRoute
@@ -45,6 +48,12 @@ data object MonthRoute
 
 @Serializable
 data object FamilyRoute
+
+@Serializable
+data object StorageSetupRoute
+
+@Serializable
+data object AddPhoneRoute
 
 /**
  * Edits [eventId] (at [occurrence], the ISO original start, for a repeating event), or creates a
@@ -79,7 +88,15 @@ fun MainNavigation() {
             )
         }
         composable<MonthRoute> { PlaceholderScreen(Tab.MONTH, bottomBar) }
-        composable<FamilyRoute> { PlaceholderScreen(Tab.FAMILY, bottomBar) }
+        composable<FamilyRoute> {
+            FamilyScreen(
+                onSetUpSync = { navController.navigate(StorageSetupRoute) },
+                onAddPhone = { navController.navigate(AddPhoneRoute) },
+                bottomBar = bottomBar,
+            )
+        }
+        composable<StorageSetupRoute> { StorageSetupScreen(onDone = { navController.popBackStack() }) }
+        composable<AddPhoneRoute> { AddPhoneScreen(onDone = { navController.popBackStack() }) }
         composable<EditorRoute> { entry ->
             val route = entry.toRoute<EditorRoute>()
             EventEditorScreen(
