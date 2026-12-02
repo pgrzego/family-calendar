@@ -13,3 +13,8 @@
 -dontwarn aws.sdk.kotlin.crt.**
 -dontwarn aws.smithy.kotlin.runtime.crt.**
 -dontwarn aws.crt.**
+
+# The QR scanner (ML Kit, via Firebase components) creates its parts by reflection from classes
+# named in its manifest. Its own rule keeps those classes but not their constructors, which R8's
+# full mode then removes, and tapping "Scan" crashed. Keep the no-argument constructors.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }

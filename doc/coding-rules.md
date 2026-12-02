@@ -82,6 +82,9 @@ Packages start with `pl.pandadev.calendar` (`.core`, `.data` for the libraries).
 
 - **Release build**: `isMinifyEnabled = true`, `isShrinkResources = true`, not debuggable, signed with the release key.
 - **Release signing key**: created once and stored outside the repository, in the password manager plus an offline backup. Without it, no update can be installed over the existing app. Uninstalling to recover deletes the phone's local data, so losing the key is costly.
+  - Created 1 December 2026: `pandadev-release.jks` (PKCS12), alias `release`, 2048-bit RSA, valid until April 2054.
+  - Certificate SHA-256 (public; registered with the package name): `58:67:4B:69:62:10:37:A1:D8:4C:78:33:A6:1D:AD:38:8B:30:EF:29:D3:9B:FE:A3:82:FB:4E:91:14:77:92:1A`
+- **Release build**: `./gradlew :app:assembleRelease` writes `app/build/outputs/apk/release/app-release.apk`. Before installing it anywhere, check that `apksigner verify --print-certs` (in the SDK's `build-tools`) shows the SHA-256 above. Crash traces from release builds are obfuscated; `app/build/outputs/mapping/release/mapping.txt` of the same build turns them back into names (keep it with each APK you install).
 - Key passwords are read from `~/.gradle/gradle.properties` or environment variables, never from files in the repo.
 - `versionCode` is the build number: the number of commits on the branch (`git rev-list --count HEAD`), so it grows with every commit. `versionName` follows `major.minor.patch`.
 - Family → App shows the version, build number, commit (marked when built with uncommitted changes) and when the build was installed, so it's clear which build a phone runs.
@@ -91,12 +94,13 @@ Packages start with `pl.pandadev.calendar` (`.core`, `.data` for the libraries).
 ## Distribution
 
 - Not published on Google Play. The signed release APK is installed on both phones (both run Android 16).
-- **Decided: a free limited distribution account** in the Android Developer Console, Google's account type for hobbyists (up to 20 devices, no fee, no government ID). Android requires apps from registered developers worldwide from January 2027; without registration, installing would need `adb` or Android's "advanced flow".
+- **Decided: a free limited distribution account** in the Android Developer Console, Google's account type for hobbyists (up to 50 authorised devices, no fee, no government ID; it needs a payments profile with the legal name). Android requires apps from registered developers worldwide from January 2027; without registration, installing would need `adb` or Android's "advanced flow".
 - Steps, in this order:
   1. Application ID: **`pl.pandadev.calendar`** (decided). It can't change later: it identifies the app, its data and its registration. Hyphens aren't allowed in application IDs, hence `pandadev`.
-  2. Create the release signing key (see [Build and release](#build-and-release)). Registration ties the application ID to this key's certificate.
-  3. Create the limited distribution account and register the application ID.
-  4. Share the app with both phones; each phone accepts the invitation once.
+  2. Create the release signing key (see [Build and release](#build-and-release)). Registration ties the application ID to this key's certificate. *Done 1 December 2026.*
+  3. Create the limited distribution account and register the application ID with the key's SHA-256. *Done 2 December 2026.*
+  4. Authorise both phones on the console's Devices page: the console shows a QR code, the phone shows an authorisation code, which goes back into the console. Only authorised phones can install the app or its updates once verification applies (from January 2027 worldwide).
+  5. Install the release APK on both phones, by `adb install` or by sending the file to the phone.
 - Updates are installed over the existing app (same key, higher `versionCode`); local data is kept.
 - Fallback: install with `adb` from the computer.
 
