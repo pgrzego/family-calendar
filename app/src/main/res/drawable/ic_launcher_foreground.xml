@@ -1,18 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Placeholder calendar glyph inside the adaptive icon's safe zone. -->
+<!-- App icon: a panda holding up the family calendar, today marked. Background: @color/ic_launcher_background. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M42,38h24a6,6 0,0 1,6 6v24a6,6 0,0 1,-6 6h-24a6,6 0,0 1,-6 -6v-24a6,6 0,0 1,6 -6zM36,49h36M45,33v9M63,33v9"
-        android:strokeWidth="4"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M54,61m-3.5,0a3.5,3.5 0,1 0,7 0a3.5,3.5 0,1 0,-7 0" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.96"
+        android:scaleY="0.96">
+        <path
+            android:fillColor="#FF161D1C"
+            android:pathData="M33,32.5a6.5,6.5 0 1,0 13,0a6.5,6.5 0 1,0 -13,0zM62,32.5a6.5,6.5 0 1,0 13,0a6.5,6.5 0 1,0 -13,0z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M35,46a19,19 0 1,0 38,0a19,19 0 1,0 -38,0z" />
+        <group
+            android:pivotX="46"
+            android:pivotY="45"
+            android:rotation="25">
+            <path
+                android:fillColor="#FF161D1C"
+                android:pathData="M41.2,45a4.8,6.4 0 1,0 9.6,0a4.8,6.4 0 1,0 -9.6,0z" />
+        </group>
+        <group
+            android:pivotX="62"
+            android:pivotY="45"
+            android:rotation="-25">
+            <path
+                android:fillColor="#FF161D1C"
+                android:pathData="M57.2,45a4.8,6.4 0 1,0 9.6,0a4.8,6.4 0 1,0 -9.6,0z" />
+        </group>
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M44.4,44.2a2.2,2.2 0 1,0 4.4,0a2.2,2.2 0 1,0 -4.4,0zM59.2,44.2a2.2,2.2 0 1,0 4.4,0a2.2,2.2 0 1,0 -4.4,0z" />
+        <path
+            android:fillColor="#FF161D1C"
+            android:pathData="M45.9,44.6a1.2,1.2 0 1,0 2.4,0a1.2,1.2 0 1,0 -2.4,0zM59.7,44.6a1.2,1.2 0 1,0 2.4,0a1.2,1.2 0 1,0 -2.4,0z" />
+        <path
+            android:fillColor="#FF161D1C"
+            android:pathData="M51.2,50.5h5.6q0,3.2 -2.8,3.6q-2.8,-0.4 -2.8,-3.6z" />
+        <path
+            android:fillColor="#FFFF8FB1"
+            android:fillAlpha="0.6"
+            android:pathData="M39.2,53a2.8,1.8 0 1,0 5.6,0a2.8,1.8 0 1,0 -5.6,0zM63.2,53a2.8,1.8 0 1,0 5.6,0a2.8,1.8 0 1,0 -5.6,0z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M36,58h36a5,5 0 0,1 5,5v14a5,5 0 0,1 -5,5h-36a5,5 0 0,1 -5,-5v-14a5,5 0 0,1 5,-5z" />
+        <path
+            android:fillColor="#FF9DF2EA"
+            android:pathData="M31,64v-1a5,5 0 0,1 5,-5h36a5,5 0 0,1 5,5v1z" />
+        <path
+            android:fillColor="#FFBEC9C7"
+            android:pathData="M36.4,69a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0zM44.4,69a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0zM52.4,69a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0zM60.4,69a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0zM68.4,69a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0zM36.4,75a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0zM44.4,75a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0zM60.4,75a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0zM68.4,75a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0z" />
+        <path
+            android:fillColor="#FF006A65"
+            android:pathData="M51.6,75a2.4,2.4 0 1,0 4.8,0a2.4,2.4 0 1,0 -4.8,0z" />
+        <path
+            android:fillColor="#FF161D1C"
+            android:pathData="M29.8,61a4.2,4.8 0 1,0 8.4,0a4.2,4.8 0 1,0 -8.4,0zM69.8,61a4.2,4.8 0 1,0 8.4,0a4.2,4.8 0 1,0 -8.4,0z" />
+    </group>
 </vector>
