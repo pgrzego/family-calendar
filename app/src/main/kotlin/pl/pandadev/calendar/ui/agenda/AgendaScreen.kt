@@ -95,7 +95,7 @@ fun AgendaScreen(
         val current = state
         if (current != null) {
             Column(Modifier.fillMaxSize().padding(padding)) {
-                WeekStrip(current.monday, current.selectedDay, current.today, locale, viewModel::selectDay)
+                WeekStrip(current, locale, viewModel::selectDay)
                 MemberFilter(current.family, current.memberFilter, viewModel::setMemberFilter)
                 AgendaList(current, locale, onOpenEvent)
             }
@@ -103,50 +103,70 @@ fun AgendaScreen(
     }
 }
 
+/**
+ * The week's days (design: "Agenda"). Today is a filled circle; the chosen day has a tinted
+ * background. Dots under a day show whose events it has, in the people's colours, teal for
+ * events for everyone.
+ */
 @Composable
-private fun WeekStrip(
-    monday: LocalDate,
-    selected: LocalDate,
-    today: LocalDate,
-    locale: Locale,
-    onSelect: (LocalDate) -> Unit,
-) {
+private fun WeekStrip(state: AgendaUiState, locale: Locale, onSelect: (LocalDate) -> Unit) {
+    val daysWithEvents = state.days.associateBy { it.date }
+    val memberOrder = state.family.members.map { it.id }
+    val memberColors = LocalMemberColors.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
         for (offset in 0L until 7L) {
-            val day = monday.plusDays(offset)
-            val isSelected = day == selected
-            val isToday = day == today
+            val day = state.monday.plusDays(offset)
+            val isSelected = day == state.selectedDay
+            val isToday = day == state.today
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(MaterialTheme.shapes.medium)
+                    .clip(MaterialTheme.shapes.large)
+                    .background(
+                        if (isSelected) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
+                    )
                     .clickable(role = Role.Button) { onSelect(day) }
-                    .padding(vertical = 6.dp),
+                    .padding(top = 6.dp, bottom = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     text = Formats.weekday(day, locale),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (isToday) FontWeight.SemiBold else null,
+                    color = when {
+                        isToday -> MaterialTheme.colorScheme.primary
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
                 Box(
                     modifier = Modifier
                         .padding(top = 4.dp)
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent),
+                        .background(if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = day.dayOfMonth.toString(),
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (isToday) FontWeight.Bold else null,
+                        fontWeight = if (isToday) FontWeight.SemiBold else null,
                         color = when {
-                            isSelected -> MaterialTheme.colorScheme.onPrimary
-                            isToday -> MaterialTheme.colorScheme.primary
+                            isToday -> MaterialTheme.colorScheme.onPrimary
                             else -> MaterialTheme.colorScheme.onSurface
                         },
                     )
+                }
+                // Always 6 dp high, so days with and without events line up.
+                Row(
+                    modifier = Modifier.padding(top = 4.dp).height(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    daysWithEvents[day]?.let { Agenda.dots(it, memberOrder) }.orEmpty().forEach { owner ->
+                        val member = owner?.let { state.family.member(it) }
+                        val color = member?.let { memberColors.forSlot(it.colorSlot).accent }
+                            ?: MaterialTheme.colorScheme.primary
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(color))
+                    }
                 }
             }
         }

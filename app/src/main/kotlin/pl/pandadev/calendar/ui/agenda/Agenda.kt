@@ -38,6 +38,20 @@ data class AgendaDay(val date: LocalDate, val items: List<AgendaItem>)
 object Agenda {
     private const val DAYS_PER_WEEK = 7L
 
+    /** Four dots fit under a day: three people and "everyone". */
+    private const val MAX_DOTS = 4
+
+    /**
+     * Whose events [day] has, for the dots under it in the week strip: member ids in the order
+     * they first appear, and null for an event for everyone. People of one event come in
+     * [memberOrder]. Avatars in the list name them, so colour is never the only cue.
+     */
+    fun dots(day: AgendaDay, memberOrder: List<String>): List<String?> =
+        day.items
+            .flatMap { item -> if (item.everyone) listOf(null) else memberOrder.filter { it in item.memberIds } }
+            .distinct()
+            .take(MAX_DOTS)
+
     /** Weeks start on Monday in every language (doc/coding-rules.md, UI rules). */
     fun weekStart(date: LocalDate): LocalDate = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 

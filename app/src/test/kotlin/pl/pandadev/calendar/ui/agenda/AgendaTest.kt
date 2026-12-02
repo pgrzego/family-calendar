@@ -13,6 +13,19 @@ import pl.pandadev.calendar.core.model.EventTime
 import pl.pandadev.calendar.core.model.Recurrence
 
 class AgendaTest {
+    @Test
+    fun dotsShowWhoseEventsADayHasInTheOrderTheyComeUp() {
+        val events = listOf(
+            timed("swimming", "2026-12-03T17:30", "2026-12-03T18:30", Audience.of(setOf(kid, me))),
+            timed("dentist", "2026-12-03T09:00", "2026-12-03T10:00", Audience.of(setOf(kid))),
+            timed("dinner", "2026-12-03T19:00", "2026-12-03T20:00"),
+            timed("gym", "2026-12-03T20:00", "2026-12-03T21:00", Audience.of(setOf(me))),
+        )
+        val day = Agenda.week(events, monday, warsaw, memberFilter = null).single()
+        // Kid (dentist), then me (swimming, after the kid), then everyone (dinner); gym adds nothing new.
+        assertEquals(listOf(kid, me, null), Agenda.dots(day, memberOrder = listOf(me, kid)))
+    }
+
     private val warsaw = ZoneId.of("Europe/Warsaw")
     private val me = "6f1c2a0e-0000-4000-8000-000000000002"
     private val kid = "6f1c2a0e-0000-4000-8000-000000000003"
