@@ -2,10 +2,8 @@
 <resources>
     <string name="app_name">Kalendarz rodzinny</string>
     <string name="nav_agenda">Harmonogram</string>
-    <string name="nav_month">Miesiąc</string>
     <string name="nav_family">Rodzina</string>
     <string name="action_new_event">Nowe wydarzenie</string>
-    <string name="placeholder_empty">Na razie nic tu nie ma</string>
 
     <!-- People -->
     <string name="member_me">Ja</string>
@@ -28,8 +26,14 @@
     <string name="agenda_go_to_today">Przejdź do dziś</string>
     <string name="agenda_previous_week">Poprzedni tydzień</string>
     <string name="agenda_next_week">Następny tydzień</string>
-    <string name="agenda_empty_week">W tym tygodniu nic nie zaplanowano</string>
+    <string name="agenda_show_month">Pokaż cały miesiąc</string>
+    <string name="agenda_show_week">Pokaż jeden tydzień</string>
+    <string name="agenda_empty_day">Nic nie zaplanowano</string>
     <string name="all_day">Cały dzień</string>
+
+    <!-- Miesiąc -->
+    <string name="month_previous">Poprzedni miesiąc</string>
+    <string name="month_next">Następny miesiąc</string>
 
     <!-- Event editor -->
     <string name="editor_edit_title">Edytuj wydarzenie</string>

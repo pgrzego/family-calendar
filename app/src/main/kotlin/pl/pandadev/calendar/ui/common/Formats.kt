@@ -33,6 +33,10 @@ object Formats {
     fun dateTime(value: LocalDateTime, locale: Locale): String =
         "${date(value.toLocalDate(), locale)}, ${time(value.toLocalTime())}"
 
+    /** "Saturday, 5 December"; in Polish "Sobota, 5 grudnia", capitalised for use as a title. */
+    fun dayFull(value: LocalDate, locale: Locale): String =
+        DateTimeFormatter.ofPattern("EEEE, d MMMM", locale).format(value).replaceFirstChar { it.titlecase(locale) }
+
     /** "Thu, 3 Dec" */
     fun day(value: LocalDate, locale: Locale): String =
         DateTimeFormatter.ofPattern("EEE, d MMM", locale).format(value)

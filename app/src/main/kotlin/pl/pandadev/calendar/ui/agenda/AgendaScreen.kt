@@ -1,8 +1,8 @@
 package pl.pandadev.calendar.ui.agenda
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,13 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,16 +25,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,12 +44,16 @@ import pl.pandadev.calendar.R
 import pl.pandadev.calendar.ui.common.FamilyState
 import pl.pandadev.calendar.ui.common.Formats
 import pl.pandadev.calendar.ui.common.MemberAvatar
+import pl.pandadev.calendar.ui.common.MemberFilter
 import pl.pandadev.calendar.ui.common.currentLocale
 import pl.pandadev.calendar.ui.common.memberLabel
 import pl.pandadev.calendar.ui.containerViewModel
 import pl.pandadev.calendar.ui.theme.LocalMemberColors
 
-/** Week strip, member filter and the week's events grouped by day (design: "Agenda"). */
+/**
+ * The calendar (a week that opens into the month), the person filter and the week's events
+ * grouped by day (design: "Agenda").
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AgendaScreen(
@@ -65,20 +64,16 @@ fun AgendaScreen(
     val viewModel = containerViewModel { AgendaViewModel(it.localStore, it.clock, it::zone) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val locale = currentLocale()
+    var monthOpen by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = monthOpen) { monthOpen = false }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(state?.let { Formats.monthYear(it.selectedDay, locale) }.orEmpty()) },
                 actions = {
-                    IconButton(onClick = viewModel::showPreviousWeek) {
-                        Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.agenda_previous_week))
-                    }
                     IconButton(onClick = viewModel::showToday) {
                         Icon(painterResource(R.drawable.ic_today), stringResource(R.string.agenda_go_to_today))
-                    }
-                    IconButton(onClick = viewModel::showNextWeek) {
-                        Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.agenda_next_week))
                     }
                 },
             )
@@ -95,7 +90,19 @@ fun AgendaScreen(
         val current = state
         if (current != null) {
             Column(Modifier.fillMaxSize().padding(padding)) {
-                WeekStrip(current, locale, viewModel::selectDay)
+                CalendarStrip(
+                    state = current,
+                    expanded = monthOpen,
+                    locale = locale,
+                    onExpandedChange = { monthOpen = it },
+                    // Picking a day in the month folds back to its week.
+                    onSelect = { day ->
+                        viewModel.selectDay(day)
+                        monthOpen = false
+                    },
+                    onPrevious = { if (monthOpen) viewModel.showPreviousMonth() else viewModel.showPreviousWeek() },
+                    onNext = { if (monthOpen) viewModel.showNextMonth() else viewModel.showNextWeek() },
+                )
                 MemberFilter(current.family, current.memberFilter, viewModel::setMemberFilter)
                 AgendaList(current, locale, onOpenEvent)
             }
@@ -104,134 +111,33 @@ fun AgendaScreen(
 }
 
 /**
- * The week's days (design: "Agenda"). Today is a filled circle; the chosen day has a tinted
- * background. Dots under a day show whose events it has, in the people's colours, teal for
- * events for everyone.
+ * The selected day's events (design: "Agenda"), or "Nothing planned". The calendar above gives
+ * the overview of the week or month.
  */
-@Composable
-private fun WeekStrip(state: AgendaUiState, locale: Locale, onSelect: (LocalDate) -> Unit) {
-    val daysWithEvents = state.days.associateBy { it.date }
-    val memberOrder = state.family.members.map { it.id }
-    val memberColors = LocalMemberColors.current
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-        for (offset in 0L until 7L) {
-            val day = state.monday.plusDays(offset)
-            val isSelected = day == state.selectedDay
-            val isToday = day == state.today
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(MaterialTheme.shapes.large)
-                    .background(
-                        if (isSelected) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
-                    )
-                    .clickable(role = Role.Button) { onSelect(day) }
-                    .padding(top = 6.dp, bottom = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = Formats.weekday(day, locale),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = if (isToday) FontWeight.SemiBold else null,
-                    color = when {
-                        isToday -> MaterialTheme.colorScheme.primary
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-                Box(
-                    modifier = Modifier
-                        .padding(top = 4.dp)
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = day.dayOfMonth.toString(),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (isToday) FontWeight.SemiBold else null,
-                        color = when {
-                            isToday -> MaterialTheme.colorScheme.onPrimary
-                            else -> MaterialTheme.colorScheme.onSurface
-                        },
-                    )
-                }
-                // Always 6 dp high, so days with and without events line up.
-                Row(
-                    modifier = Modifier.padding(top = 4.dp).height(6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    daysWithEvents[day]?.let { Agenda.dots(it, memberOrder) }.orEmpty().forEach { owner ->
-                        val member = owner?.let { state.family.member(it) }
-                        val color = member?.let { memberColors.forSlot(it.colorSlot).accent }
-                            ?: MaterialTheme.colorScheme.primary
-                        Box(Modifier.size(6.dp).clip(CircleShape).background(color))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MemberFilter(family: FamilyState, selected: String?, onSelect: (String?) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        FilterChip(
-            selected = selected == null,
-            onClick = { onSelect(null) },
-            label = { Text(stringResource(R.string.filter_all)) },
-        )
-        family.members.forEach { member ->
-            FilterChip(
-                selected = selected == member.id,
-                onClick = { onSelect(if (selected == member.id) null else member.id) },
-                label = { Text(memberLabel(member, family.myMemberId)) },
-                leadingIcon = { MemberAvatar(member, size = 18.dp) },
-            )
-        }
-    }
-}
-
 @Composable
 private fun AgendaList(
     state: AgendaUiState,
     locale: Locale,
     onOpenEvent: (eventId: String, occurrence: LocalDateTime?) -> Unit,
 ) {
-    if (state.days.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                text = stringResource(R.string.agenda_empty_week),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        return
-    }
-    val listState = rememberLazyListState()
-    // Index of each day's header in the flattened list, to scroll to the selected day.
-    val headerIndex = state.days.runningFold(0) { index, day -> index + 1 + day.items.size }
-    LaunchedEffect(state.selectedDay, state.days) {
-        val target = state.days.indexOfFirst { !it.date.isBefore(state.selectedDay) }
-        if (target >= 0) listState.animateScrollToItem(headerIndex[target])
-    }
     LazyColumn(
-        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 96.dp),
     ) {
-        state.days.forEach { day ->
-            item(key = "day-${day.date}") { DayHeader(day.date, day.date == state.today, locale) }
-            day.items.forEach { entry ->
-                item(key = "event-${day.date}-${entry.eventId}-${entry.originalStart}") {
-                    AgendaRow(entry, state.family) { onOpenEvent(entry.eventId, entry.originalStart) }
-                }
+        item(key = "day") { DayHeader(state.selectedDay, state.selectedDay == state.today, locale) }
+        if (state.selectedItems.isEmpty()) {
+            item(key = "empty") {
+                Text(
+                    text = stringResource(R.string.agenda_empty_day),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+        }
+        state.selectedItems.forEach { entry ->
+            item(key = "event-${entry.eventId}-${entry.originalStart}") {
+                AgendaRow(entry, state.family) { onOpenEvent(entry.eventId, entry.originalStart) }
             }
         }
     }

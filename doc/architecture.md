@@ -74,7 +74,7 @@ The local DB is the source of truth on each phone, and the UI reads only the loc
 
 ## Phases
 
-- **v1**: family setup and pairing; members; one-off and repeating events; personal reminders, notes, attachments; agenda and month views; light and dark theme; English and Polish; storage mailbox sync; daily snapshots; one-time import from phone calendars and `.ics` files.
+- **v1**: family setup and pairing; members; one-off and repeating events; personal reminders, notes, attachments; agenda whose week strip opens into the month; light and dark theme; English and Polish; storage mailbox sync; daily snapshots; one-time import from phone calendars and `.ics` files.
 - **v2**: `.ics` link subscriptions (school, club), refreshed by the device that added them; share an event as `.ics`; manual encrypted backup export to any location through the system file picker; "Recently deleted" with restore; family key rotation.
 - **Later, if needed**: phone-to-phone sync on home Wi-Fi or via Nearby; read-only mirroring of a phone calendar (for example a work calendar); other storage behind the same `Mailbox` interface (Koofr over WebDAV, OneDrive).
 

@@ -6,19 +6,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,8 +19,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -59,9 +50,6 @@ import pl.pandadev.calendar.ui.sync.StorageSetupScreen
 data object AgendaRoute
 
 @Serializable
-data object MonthRoute
-
-@Serializable
 data object FamilyRoute
 
 @Serializable
@@ -83,7 +71,6 @@ private enum class Tab(
     val route: KClass<*>,
 ) {
     AGENDA(R.string.nav_agenda, R.drawable.ic_agenda, AgendaRoute::class),
-    MONTH(R.string.nav_month, R.drawable.ic_month, MonthRoute::class),
     FAMILY(R.string.nav_family, R.drawable.ic_family, FamilyRoute::class),
 }
 
@@ -111,7 +98,6 @@ fun MainNavigation(eventToOpen: EventLink?, onEventOpened: () -> Unit) {
                 bottomBar = bottomBar,
             )
         }
-        composable<MonthRoute> { PlaceholderScreen(Tab.MONTH, bottomBar) }
         composable<FamilyRoute> {
             FamilyScreen(
                 onSetUpSync = { navController.navigate(StorageSetupRoute) },
@@ -194,24 +180,6 @@ private fun NavHostController.navigateToTab(tab: Tab) {
     }
     when (tab) {
         Tab.AGENDA -> navigate(AgendaRoute, options)
-        Tab.MONTH -> navigate(MonthRoute, options)
         Tab.FAMILY -> navigate(FamilyRoute, options)
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PlaceholderScreen(tab: Tab, bottomBar: @Composable () -> Unit) {
-    Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(tab.label)) }) },
-        bottomBar = bottomBar,
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-            Text(
-                text = stringResource(R.string.placeholder_empty),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }

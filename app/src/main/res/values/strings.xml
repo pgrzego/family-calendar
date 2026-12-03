@@ -2,10 +2,8 @@
 <resources>
     <string name="app_name">Family Calendar</string>
     <string name="nav_agenda">Agenda</string>
-    <string name="nav_month">Month</string>
     <string name="nav_family">Family</string>
     <string name="action_new_event">New event</string>
-    <string name="placeholder_empty">Nothing here yet</string>
 
     <!-- People -->
     <string name="member_me">Me</string>
@@ -28,8 +26,14 @@
     <string name="agenda_go_to_today">Go to today</string>
     <string name="agenda_previous_week">Previous week</string>
     <string name="agenda_next_week">Next week</string>
-    <string name="agenda_empty_week">Nothing planned this week</string>
+    <string name="agenda_show_month">Show the whole month</string>
+    <string name="agenda_show_week">Show one week</string>
+    <string name="agenda_empty_day">Nothing planned</string>
     <string name="all_day">All day</string>
+
+    <!-- Month -->
+    <string name="month_previous">Previous month</string>
+    <string name="month_next">Next month</string>
 
     <!-- Event editor -->
     <string name="editor_edit_title">Edit event</string>

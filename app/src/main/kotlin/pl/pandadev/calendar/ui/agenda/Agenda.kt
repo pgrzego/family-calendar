@@ -55,24 +55,35 @@ object Agenda {
     /** Weeks start on Monday in every language (doc/coding-rules.md, UI rules). */
     fun weekStart(date: LocalDate): LocalDate = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
-    fun weekRange(monday: LocalDate, zone: ZoneId): TimeRange =
-        TimeRange(monday.atStartOfDay(zone).toInstant(), monday.plusDays(DAYS_PER_WEEK).atStartOfDay(zone).toInstant())
+    /** The days of the week starting on [monday] that have events; see [days]. */
+    fun week(events: List<Event>, monday: LocalDate, zone: ZoneId, memberFilter: String?): List<AgendaDay> =
+        days(events, monday, DAYS_PER_WEEK, zone, memberFilter)
 
     /**
-     * The days of the week starting on [monday] that have events, each with its events in display
+     * Of the [count] days from [first] on, those that have events, each with its events in display
      * order: all-day first, then by start time. An event spanning several days appears on each.
      * With [memberFilter], only events for that member or for everyone are included. Repeating
      * events are expanded into their occurrences.
      */
-    fun week(events: List<Event>, monday: LocalDate, zone: ZoneId, memberFilter: String?): List<AgendaDay> {
+    fun days(
+        events: List<Event>,
+        first: LocalDate,
+        count: Long,
+        zone: ZoneId,
+        memberFilter: String?,
+    ): List<AgendaDay> {
+        val range = TimeRange(
+            first.atStartOfDay(zone).toInstant(),
+            first.plusDays(count).atStartOfDay(zone).toInstant(),
+        )
         // Overrides hide their occurrence even when the filter leaves the override itself out.
-        val occurrences = Occurrences.inRange(events, weekRange(monday, zone), zone).filter {
+        val occurrences = Occurrences.inRange(events, range, zone).filter {
             val audience = it.event.audience
             memberFilter == null || audience.everyone || memberFilter in audience.memberIds
         }
         val order = compareBy<AgendaItem>({ !it.allDay }, { it.start ?: LocalTime.MIN }, { it.title })
-        return (0 until DAYS_PER_WEEK).mapNotNull { offset ->
-            val day = monday.plusDays(offset)
+        return (0 until count).mapNotNull { offset ->
+            val day = first.plusDays(offset)
             val dayStart = day.atStartOfDay(zone).toInstant()
             val dayEnd = day.plusDays(1).atStartOfDay(zone).toInstant()
             val items = occurrences.mapNotNull { itemOn(it, dayStart, dayEnd, zone) }.sortedWith(order)
