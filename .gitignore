@@ -12,6 +12,7 @@ captures/
 *.iml
 .DS_Store
 local.properties
+Claude outputs/
 
 # Secrets: never commit (SEC-COD-10)
 *.jks
