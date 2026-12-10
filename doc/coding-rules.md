@@ -34,7 +34,7 @@ Three Gradle modules; dependencies point inward only (`app → data → core`):
 | `:data` | Android library | Room DB and DAOs, repositories, `SecretStore`, crypto, `Mailbox` (S3), sync workers, importers |
 | `:app` | Android application | Compose screens, navigation, ViewModels, theme, `AppContainer` (dependency wiring), reminder alarms and notifications (they need the app's texts), manifest |
 
-Packages start with `pl.pandadev.calendar` (`.core`, `.data` for the libraries). Inside each module, organise packages by feature (`agenda`, `month`, `event`, `family`, `sync`, `importing`), not by technical type.
+Packages start with `pl.pandadev.calendar` (`.core`, `.data` for the libraries). Inside each module, organise packages by feature (`agenda`, `event`, `lists`, `family`, `sync`, `importing`), not by technical type.
 
 `:core` holds the logic that must be right (merging, clocks, formats). Being plain Kotlin, it's tested quickly on the computer without an emulator.
 

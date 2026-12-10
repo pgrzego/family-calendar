@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Family Calendar</string>
     <string name="nav_agenda">Agenda</string>
+    <string name="nav_lists">Lists</string>
     <string name="nav_family">Family</string>
     <string name="action_new_event">New event</string>
 
@@ -261,4 +262,39 @@
     <string name="notifications_ask_text">Reminders for your events appear as notifications. Which events get them is set in Family → Reminders.</string>
     <string name="notifications_ask_continue">Continue</string>
     <string name="notifications_ask_later">Not now</string>
+    <!-- Lists -->
+    <string name="lists_new">New list</string>
+    <string name="lists_name">Name</string>
+    <string name="lists_create">Create</string>
+    <string name="lists_empty">No lists yet</string>
+    <string name="lists_empty_hint">Shopping, to-dos, things to pack… Your family sees the same lists.</string>
+    <string name="lists_full">That\'s %1$d lists, the most there can be.</string>
+    <plurals name="lists_items_left">
+        <item quantity="one">%1$d item left</item>
+        <item quantity="other">%1$d items left</item>
+    </plurals>
+    <string name="lists_all_done">All done</string>
+    <string name="lists_no_items">Empty</string>
+    <string name="list_back">Back</string>
+    <string name="list_more">More options</string>
+    <string name="list_rename">Rename</string>
+    <string name="list_rename_title">Rename list</string>
+    <string name="list_uncheck_all">Uncheck all</string>
+    <string name="list_delete_done">Delete done items</string>
+    <plurals name="list_delete_done_question">
+        <item quantity="one">Delete %1$d done item?</item>
+        <item quantity="other">Delete %1$d done items?</item>
+    </plurals>
+    <string name="list_delete">Delete list</string>
+    <string name="list_delete_question">Delete “%1$s” and its items?</string>
+    <string name="list_add_item">Add item</string>
+    <string name="list_item">Item</string>
+    <string name="list_edit_item">Edit item</string>
+    <string name="list_edit">Edit</string>
+    <string name="list_full">This list is full (%1$d items).</string>
+    <string name="list_done">Done · %1$d</string>
+    <string name="list_show_done">Show done items</string>
+    <string name="list_hide_done">Hide done items</string>
+    <string name="list_move_up">Move up</string>
+    <string name="list_move_down">Move down</string>
 </resources>

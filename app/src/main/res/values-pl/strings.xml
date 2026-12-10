@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Kalendarz rodzinny</string>
     <string name="nav_agenda">Harmonogram</string>
+    <string name="nav_lists">Listy</string>
     <string name="nav_family">Rodzina</string>
     <string name="action_new_event">Nowe wydarzenie</string>
 
@@ -297,4 +298,43 @@
     <string name="notifications_ask_text">Przypomnienia o wydarzeniach pojawiają się jako powiadomienia. Które wydarzenia je dostają, ustawisz w Rodzina → Przypomnienia.</string>
     <string name="notifications_ask_continue">Dalej</string>
     <string name="notifications_ask_later">Nie teraz</string>
+    <!-- Listy -->
+    <string name="lists_new">Nowa lista</string>
+    <string name="lists_name">Nazwa</string>
+    <string name="lists_create">Utwórz</string>
+    <string name="lists_empty">Nie ma jeszcze list</string>
+    <string name="lists_empty_hint">Zakupy, sprawy do załatwienia, rzeczy do spakowania… Cała rodzina widzi te same listy.</string>
+    <string name="lists_full">To już %1$d list, więcej się nie da.</string>
+    <plurals name="lists_items_left">
+        <item quantity="one">Została %1$d pozycja</item>
+        <item quantity="few">Zostały %1$d pozycje</item>
+        <item quantity="many">Zostało %1$d pozycji</item>
+        <item quantity="other">Zostało %1$d pozycji</item>
+    </plurals>
+    <string name="lists_all_done">Wszystko zrobione</string>
+    <string name="lists_no_items">Pusta</string>
+    <string name="list_back">Wstecz</string>
+    <string name="list_more">Więcej opcji</string>
+    <string name="list_rename">Zmień nazwę</string>
+    <string name="list_rename_title">Zmień nazwę listy</string>
+    <string name="list_uncheck_all">Odznacz wszystko</string>
+    <string name="list_delete_done">Usuń zrobione</string>
+    <plurals name="list_delete_done_question">
+        <item quantity="one">Usunąć %1$d zrobioną pozycję?</item>
+        <item quantity="few">Usunąć %1$d zrobione pozycje?</item>
+        <item quantity="many">Usunąć %1$d zrobionych pozycji?</item>
+        <item quantity="other">Usunąć %1$d zrobionej pozycji?</item>
+    </plurals>
+    <string name="list_delete">Usuń listę</string>
+    <string name="list_delete_question">Usunąć „%1$s” razem z pozycjami?</string>
+    <string name="list_add_item">Dodaj pozycję</string>
+    <string name="list_item">Pozycja</string>
+    <string name="list_edit_item">Edytuj pozycję</string>
+    <string name="list_edit">Edytuj</string>
+    <string name="list_full">Lista jest pełna (%1$d pozycji).</string>
+    <string name="list_done">Zrobione · %1$d</string>
+    <string name="list_show_done">Pokaż zrobione</string>
+    <string name="list_hide_done">Ukryj zrobione</string>
+    <string name="list_move_up">Przesuń wyżej</string>
+    <string name="list_move_down">Przesuń niżej</string>
 </resources>

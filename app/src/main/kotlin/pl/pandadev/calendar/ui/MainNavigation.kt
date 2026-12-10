@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -42,12 +43,21 @@ import pl.pandadev.calendar.R
 import pl.pandadev.calendar.reminders.EventLink
 import pl.pandadev.calendar.ui.agenda.AgendaScreen
 import pl.pandadev.calendar.ui.event.EventEditorScreen
+import pl.pandadev.calendar.ui.lists.ListScreen
+import pl.pandadev.calendar.ui.lists.ListsScreen
 import pl.pandadev.calendar.ui.sync.AddPhoneScreen
 import pl.pandadev.calendar.ui.sync.FamilyScreen
 import pl.pandadev.calendar.ui.sync.StorageSetupScreen
 
 @Serializable
 data object AgendaRoute
+
+@Serializable
+data object ListsRoute
+
+/** One list, opened full screen without the bottom bar. */
+@Serializable
+data class ListRoute(val listId: String)
 
 @Serializable
 data object FamilyRoute
@@ -71,6 +81,7 @@ private enum class Tab(
     val route: KClass<*>,
 ) {
     AGENDA(R.string.nav_agenda, R.drawable.ic_agenda, AgendaRoute::class),
+    LISTS(R.string.nav_lists, R.drawable.ic_lists, ListsRoute::class),
     FAMILY(R.string.nav_family, R.drawable.ic_family, FamilyRoute::class),
 }
 
@@ -96,6 +107,16 @@ fun MainNavigation(eventToOpen: EventLink?, onEventOpened: () -> Unit) {
                 },
                 onNewEvent = { date -> navController.navigate(EditorRoute(date = date.toString())) },
                 bottomBar = bottomBar,
+            )
+        }
+        composable<ListsRoute> {
+            ListsScreen(onOpenList = { id -> navController.navigate(ListRoute(id)) }, bottomBar = bottomBar)
+        }
+        composable<ListRoute> { entry ->
+            // Once only: the back button and the list's deletion can both ask to leave.
+            ListScreen(
+                listId = entry.toRoute<ListRoute>().listId,
+                onBack = dropUnlessResumed { navController.popBackStack() },
             )
         }
         composable<FamilyRoute> {
@@ -180,6 +201,7 @@ private fun NavHostController.navigateToTab(tab: Tab) {
     }
     when (tab) {
         Tab.AGENDA -> navigate(AgendaRoute, options)
+        Tab.LISTS -> navigate(ListsRoute, options)
         Tab.FAMILY -> navigate(FamilyRoute, options)
     }
 }
