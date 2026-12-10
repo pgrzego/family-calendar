@@ -8,9 +8,11 @@ Design and rules live in [`doc/`](doc/README.md). Read [coding-rules.md](doc/cod
 
 | Module | What's in it now |
 |---|---|
-| `core` | Pure Kotlin. Hybrid logical clock (`Hlc`, `HlcClock`) with unit tests. |
-| `data` | Android library. `SecretStore`: secrets wrapped by an Android Keystore key, with on-device tests. |
-| `app` | Compose app shell with the Material 3 theme from the design, bottom navigation and English/Polish strings. Manifest, backup rules and network config follow the security rules. |
+| `core` | Pure Kotlin. Model, hybrid logical clock, per-field merge, bundle codecs, validation, recurrence, reminder planning, list order keys. |
+| `data` | Android library. Room database (`LocalStore`), `SecretStore` (Android Keystore), Tink encryption, `S3Mailbox`, `SyncEngine` and its worker. |
+| `app` | Compose screens (setup, Agenda, event editor, Lists, Family), navigation, reminders and notifications, English and Polish strings. |
+
+Where things stand: [doc/status.md](doc/status.md). Notes for coding agents: [AGENTS.md](AGENTS.md).
 
 ## First time in Android Studio
 
@@ -25,8 +27,8 @@ Design and rules live in [`doc/`](doc/README.md). Read [coding-rules.md](doc/cod
 ## Everyday commands
 
 ```
-./gradlew test                  # JVM unit tests (core)
-./gradlew connectedAndroidTest  # on-device tests (data), with a phone connected
+./gradlew test                  # JVM unit tests (core, app)
+./gradlew connectedAndroidTest  # on-device tests (data), with a phone or emulator connected
 ./gradlew lint                  # Android Lint with the security checks in config/lint.xml
 ./gradlew installDebug          # debug build: separate app ID (.debug), never touches real data
 ```
@@ -35,19 +37,15 @@ detekt and ktlint (doc/coding-rules.md) aren't wired in yet: add them once versi
 
 ## Release signing
 
-Create the release key once, outside this folder, and back it up (password manager plus offline copy):
+The release key exists (created 1 December 2026, registered with the application ID): `~/keys/pandadev-release.jks`, alias `release`, kept outside the repository (back it up: losing it means no more updates). Its certificate's SHA-256 is in [coding-rules.md](doc/coding-rules.md#build-and-release). Never commit the key or its passwords.
+
+Gradle reads the signing settings from `~/.gradle/gradle.properties` (not the project's):
 
 ```
-keytool -genkeypair -v -keystore ~/keys/famcal-release.jks -alias famcal -keyalg RSA -keysize 4096 -validity 10000
-```
-
-Then add to `~/.gradle/gradle.properties` (not the project's):
-
-```
-famcal.release.storeFile=/Users/<you>/keys/famcal-release.jks
+famcal.release.storeFile=/Users/<you>/keys/pandadev-release.jks
 famcal.release.storePassword=...
-famcal.release.keyAlias=famcal
+famcal.release.keyAlias=release
 famcal.release.keyPassword=...
 ```
 
-`./gradlew assembleRelease` then produces a signed, minified APK. Register the application ID with this key in the Android Developer Console (limited distribution account) before installing it on the phones.
+`./gradlew :app:assembleRelease` then produces a signed, minified APK.

@@ -14,6 +14,8 @@ There is no backend. Each phone keeps the full data set, and the phones exchange
 | [ovh-setup.md](ovh-setup.md) | One-time OVHcloud setup: bucket, versioning, lifecycle rules, one key per phone |
 | [coding-rules.md](coding-rules.md) | Kotlin stack, project structure, architecture and style rules, testing, release, distribution |
 | [secure-coding.md](secure-coding.md) | Secure coding rules by OWASP MASVS group, documented deviations, review checklist |
+| [status.md](status.md) | What is built, what waits on the owner, what is not built yet |
+| [troubleshooting.md](troubleshooting.md) | Problems met so far (app, emulator, OVH CLI, release key) and their fixes |
 
 UI design: [Family Calendar App canvas](https://claude.ai/artifact/JdZZ8XLTcNty9NBv7xRKuU) (Material 3, seed color `#1B7F79`).
 
@@ -33,4 +35,4 @@ UI design: [Family Calendar App canvas](https://claude.ai/artifact/JdZZ8XLTcNty9
 
 ## Status
 
-Draft 0.9, 30 November 2026: sync between phones (encryption, OVH storage, push and pull, pairing by QR code); repeating events; first screens (family setup, agenda, event editor) on top of the local database; [data-model.md](data-model.md#local-storage) describes the local storage. Working name in identifiers: `famcal`.
+Draft 1.0, 10 December 2026: family setup and pairing, events (one-off and repeating), personal reminders, sync through OVH storage, an agenda whose week strip opens into the month, and shared lists. Details and open items: [status.md](status.md). Working name in identifiers: `famcal`.

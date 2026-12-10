@@ -3,6 +3,7 @@
 build/
 .kotlin/
 .cxx/
+bin/
 captures/
 *.apk
 *.aab
