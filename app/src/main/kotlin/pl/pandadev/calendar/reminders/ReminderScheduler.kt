@@ -7,7 +7,6 @@ import android.content.Intent
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -58,7 +57,8 @@ class ReminderScheduler(
         val defaults = store.observeReminderDefaults().first()
         val remindersOf = { event: Event -> Reminders.effective(event, sets, defaults) }
 
-        val today = LocalDate.ofInstant(now, phoneZone)
+        // Not LocalDate.ofInstant: Android has it only from 14 (API 34), and the app runs on 13.
+        val today = now.atZone(phoneZone).toLocalDate()
         ReminderPlanner.firings(events, remindersOf, from, until, phoneZone)
             .filter { stillUseful(it, now, phoneZone) }
             .forEach { notifier.show(it, today, phoneZone) }
