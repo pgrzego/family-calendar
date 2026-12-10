@@ -42,6 +42,13 @@ Problems met so far and how they were solved. Add new ones as they come up.
 - **The console asks for the key.** It needs the certificate's SHA-256, not the key itself. The owner reads it with `keytool -list -v -keystore ~/keys/pandadev-release.jks -alias release`. That output is public and safe to share; never share the `.jks` file or its passwords.
 - **Before installing a release APK:** check that `apksigner verify --print-certs` shows the SHA-256 recorded in [coding-rules.md](coding-rules.md#build-and-release).
 
+## Building from the command line
+
+- **`./gradlew` fails with "jlink executable … does not exist"**
+  - *Cause:* the build runs on Java 25 (`gradle/gradle-daemon-jvm.properties`), and Gradle picked a Java 25 runtime bundled with a VS Code extension, which has no `jlink`.
+  - *Fix:* let Gradle see only Android Studio's JDK, in a fresh process (a running daemon keeps the wrong one):
+    `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew --no-daemon -Dorg.gradle.java.installations.auto-detect=false "-Dorg.gradle.java.installations.paths=$JAVA_HOME" test`
+
 ## Agent mistakes to avoid
 
 - **A rename by find-and-replace broke a test.** `YearMonth.` became `YearMonthGrid.`. Use word-bounded edits or GitNexus `rename`.

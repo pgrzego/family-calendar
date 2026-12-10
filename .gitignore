@@ -14,6 +14,7 @@ captures/
 .DS_Store
 local.properties
 Claude outputs/
+.claude/settings.local.json
 
 # Secrets: never commit (SEC-COD-10)
 *.jks

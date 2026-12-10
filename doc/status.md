@@ -19,12 +19,14 @@ Where the project stands, for whoever picks it up next. Update it when a feature
 | Panda launcher icon | `56167ed` |
 | Coloured dots per person in the Agenda's week strip | `6f3a635` |
 | Week strip that opens into the month; the day list shows only the selected day; Month tab removed | `d46c178` |
-| Shared lists in the data model and sync (schema 2) | `cbe5aa7` |
-| Lists tab: lists, items, Done section, drag to reorder, multi-line paste | `7702339` |
+| Shared lists in the data model and sync (schema 2) | `f11e378` |
+| Lists tab: lists, items, Done section, drag to reorder, multi-line paste | `8777bb6` |
+| Size limit on files downloaded from the bucket (SEC-NET-6) | `257624c` |
+| Screen-lock prompt before the pairing code; no screen capture on Add phone and Set up sync; warning when the phone has no screen lock | `ab44955` |
+| Reminders fixed on Android 13 | `7602c0e` |
 
 ## Waiting on the owner
 
-- **Push** `cbe5aa7` and `7702339` from the Mac.
 - **Run the tests for Lists**:
   - `./gradlew test` covers `OrderKeyTest`, `OrderingTest`, `ListTextTest`, and the list cases in the Validation, EntityCodec and SyncFiles tests.
   - `./gradlew :data:connectedAndroidTest` covers `LocalStoreTest.deletingAListDeletesItsItems`.
@@ -32,6 +34,11 @@ Where the project stands, for whoever picks it up next. Update it when a feature
   Then try Lists on two devices:
   - create, add, tick, reorder;
   - Uncheck all, rename, Delete done items, Delete list (the list closes by itself on the other device).
+- **Check the security fixes** (`257624c`, `ab44955`; committed, not pushed, not yet tried on a phone):
+  - Download size limit (SEC-NET-6): `SyncEngineTest.oversizedFilesAreNotDownloaded` passes on the emulator. Still to do: sync two devices as usual. This shows that OVH reports each file's size: if it didn't, every download would be refused with "A file from another phone couldn't be read".
+  - Screen lock before the pairing code (SEC-AUT-1): on a phone with a screen lock, Family → Add phone → "Show code" must ask for the fingerprint or PIN first; cancelling must show no code.
+  - Screen capture (SEC-STO-5): a screenshot of the Add phone and Set up sync screens must be refused.
+  - No screen lock (SEC-STO-8): on a device without one, the first-launch, Join and Set up sync screens show a red warning, and "Show code" works without asking.
 - **Check multi-line paste**: pasting several lines into "Add item" should add one item per line. A single-line Compose field may join the lines instead.
 - **Update both devices together**: schema 2 bundles can't be read by older builds.
 - **Authorise the phones** on the Developer Console's Devices page before January 2027.
