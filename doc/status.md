@@ -76,5 +76,6 @@ Other open work:
   - **Calendar → list:** tapping a day (week or month), swiping a week or month, Today and the person filter scroll the list to that day, or to the next day with events. The scroll is animated, except the first view when the screen opens. The tapped day stays selected even when the list lands on a later day, so "New event" uses it.
   - **List → calendar:** only the user's own scrolling changes the selection. The top row's day becomes selected once the previous day's last event has scrolled off the top. The week strip and the month title follow; scrolling the list folds an open month back to its week. No pinned day header.
   - **End of the list:** it ends plainly, with no "nothing more" line. The last two or three days can't reach the top; tapping them still selects them.
+  - **Past days** (agreed 11 December 2026): in the list, each day before today, its header and its events, is drawn at 60% opacity, so scrolling into the past shows at a glance. Today stays as it is all day, and the calendar keeps its look.
 - **Reminders:** personal to each phone (D6). One exact alarm. Notification permission is asked once, after an explanation.
 - **Distribution:** limited distribution account; application ID `pl.pandadev.calendar` (D11).

@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -199,7 +200,8 @@ private fun AgendaList(
     ) {
         // One item per day, so the first visible item is the day at the top until its last event scrolls off.
         items(state.days, key = { it.date.toEpochDay() }) { day ->
-            Column {
+            // Days before today are faded, so scrolling into the past shows at a glance.
+            Column(if (day.date.isBefore(state.today)) Modifier.alpha(PAST_ALPHA) else Modifier) {
                 DayHeader(day.date, day.date == state.today, locale)
                 day.items.forEach { entry ->
                     AgendaRow(entry, state.family) { onOpenEvent(entry.eventId, entry.originalStart) }
@@ -296,6 +298,9 @@ private fun AgendaRow(item: AgendaItem, family: FamilyState, onClick: () -> Unit
 }
 
 private const val MAX_AVATARS = 3
+
+/** How visible the days before today are in the list. */
+private const val PAST_ALPHA = 0.6f
 
 /** [AgendaList] hasn't scrolled to any selection yet. */
 private const val NOT_YET = -1
