@@ -25,6 +25,10 @@ public data class Bundle(
     val ops: List<Op>,
 )
 
+/** Just enough of a bundle to tell whether this app can read the rest. */
+@Serializable
+internal data class BundleHeader(val format: Int, val schema: Int)
+
 /** What a device has uploaded and applied (doc/sync.md, Device state content). */
 @Serializable
 public data class DeviceState(
@@ -51,8 +55,11 @@ public data class FamilyMarker(
 public object SyncFormat {
     public const val FORMAT: Int = 1
 
-    /** Bumped for any change other than adding optional fields (doc/coding-rules.md, Sync format). */
-    public const val SCHEMA: Int = 1
+    /**
+     * Bumped for any change other than adding optional fields (doc/coding-rules.md, Sync format).
+     * 2: lists and list items.
+     */
+    public const val SCHEMA: Int = 2
     public const val MAX_BUNDLE_OPS: Int = 500
     public const val MAX_BUNDLE_BYTES: Int = 1_000_000
 
@@ -62,7 +69,18 @@ public object SyncFormat {
 
     public fun encodeBundle(bundle: Bundle): ByteArray = gzip(encode(Bundle.serializer(), bundle))
 
-    public fun decodeBundle(bytes: ByteArray): Bundle = decode(Bundle.serializer(), gunzip(bytes))
+    /**
+     * Reads the schema first: ops of a newer schema can use types this app doesn't know, and are
+     * reported as [SyncFileException.Reason.NEWER_SCHEMA] rather than as a broken file.
+     */
+    public fun decodeBundle(bytes: ByteArray): Bundle {
+        val json = gunzip(bytes)
+        val header = decode(BundleHeader.serializer(), json)
+        if (header.schema > SCHEMA) {
+            throw SyncFileException(SyncFileException.Reason.NEWER_SCHEMA, "schema ${header.schema}")
+        }
+        return decode(Bundle.serializer(), json)
+    }
 
     public fun encodeState(state: DeviceState): ByteArray = encode(DeviceState.serializer(), state)
 

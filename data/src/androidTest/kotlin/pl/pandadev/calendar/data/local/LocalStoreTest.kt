@@ -22,6 +22,8 @@ import org.junit.runner.RunWith
 import pl.pandadev.calendar.core.model.Attachment
 import pl.pandadev.calendar.core.model.Audience
 import pl.pandadev.calendar.core.model.Calendar
+import pl.pandadev.calendar.core.model.Checklist
+import pl.pandadev.calendar.core.model.ChecklistItem
 import pl.pandadev.calendar.core.model.CalendarKind
 import pl.pandadev.calendar.core.model.EntityKind
 import pl.pandadev.calendar.core.model.EntityType
@@ -249,6 +251,24 @@ class LocalStoreTest {
         store.clearReminders(swimming.id)
         assertNull(store.reminders(swimming.id))
         assertEquals(emptyMap<String, List<Reminder>>(), store.observeReminderSets().first())
+    }
+
+    @Test
+    fun deletingAListDeletesItsItems() = runBlocking<Unit> {
+        val shopping = Checklist(uuid(40), "Shopping", position = "V")
+        val milk = ChecklistItem(uuid(41), shopping.id, "Milk", position = "V")
+        val bread = ChecklistItem(uuid(42), shopping.id, "Bread", checked = true, position = "W")
+        assertEquals(SaveResult.Saved, store.saveAll(listOf(shopping, milk, bread)))
+        assertEquals(setOf("Milk", "Bread"), store.observeListItems(shopping.id).first().map { it.text }.toSet())
+
+        assertEquals(SaveResult.Saved, store.deleteAll(EntityType.LIST_ITEM, listOf(bread.id)))
+        assertEquals(listOf("Milk"), store.observeListItems(shopping.id).first().map { it.text })
+
+        store.delete(EntityType.LIST, shopping.id)
+        assertTrue(requireNotNull(store.get(EntityKind.LIST_ITEM, milk.id)).deleted)
+        assertEquals(emptyList<ChecklistItem>(), store.observeListItems(shopping.id).first())
+        // Each deletion is its own op, so it reaches the other phones: 3 saves and 3 deletes.
+        assertEquals(6, store.pendingOps().size)
     }
 
     @Test

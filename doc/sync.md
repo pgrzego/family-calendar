@@ -140,6 +140,11 @@ Triggers: the app comes to the foreground; after each push; a periodic job every
 
 If a bundle's `schema` is newer than the app understands, the app stops applying that device's bundles and shows "Update the app to keep syncing". Nothing is lost; the bundles wait on the drive.
 
+Schema versions:
+
+- **1**: family, members, devices, calendars, events, attachments.
+- **2**: adds lists and list items ([data-model.md](data-model.md#list)). A phone on schema 1 pauses the other phone's bundles until it's updated, so both phones should be updated together.
+
 **Gap rule.** Bundle numbers below what a device still needs can be missing because they were cleaned up or the folder was wiped. If the needed bundle is missing and the author's newest snapshot covers it (its `vector` entry for that device is at least the needed `seq`), merge that snapshot using the normal per-field rules and continue from its `vector`. Snapshots carry field versions, so merging them is safe.
 
 ## Cleanup

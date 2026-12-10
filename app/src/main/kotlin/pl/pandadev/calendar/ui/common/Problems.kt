@@ -11,12 +11,13 @@ import pl.pandadev.calendar.core.model.Problem
 @ReadOnlyComposable
 fun problemText(problem: Problem): String = stringResource(
     when (problem) {
-        Problem.NAME_BLANK -> R.string.error_required
+        Problem.NAME_BLANK, Problem.ITEM_BLANK -> R.string.error_required
         Problem.TITLE_BLANK -> R.string.error_title_blank
         Problem.NAME_TOO_LONG,
         Problem.TITLE_TOO_LONG,
         Problem.LOCATION_TOO_LONG,
         Problem.NOTES_TOO_LONG,
+        Problem.ITEM_TOO_LONG,
         -> R.string.error_too_long
         Problem.END_NOT_AFTER_START -> R.string.error_end_before_start
         Problem.NO_MEMBERS -> R.string.error_no_members
@@ -30,6 +31,7 @@ fun problemText(problem: Problem): String = stringResource(
         Problem.CONTENT_ID_INVALID,
         Problem.TOO_MANY_REMINDERS,
         Problem.REMINDER_INVALID,
+        Problem.POSITION_INVALID,
         -> R.string.error_generic
     },
 )

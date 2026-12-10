@@ -87,6 +87,16 @@ class EntityCodecTest {
     }
 
     @Test
+    fun listOpsUseTheirWireNames() {
+        val device = Samples.DEVICE_A
+        val text = """{"hlc":"0001796311901456-0000-$device","type":"listItem","id":"b1","set":{"checked":true}}"""
+        assertEquals(EntityType.LIST_ITEM, EntityCodec.decodeOp(text).type)
+        val list = EntityCodec.decodeOp(text.replace("listItem", "list"))
+        assertEquals(EntityType.LIST, list.type)
+        assertEquals(JsonPrimitive(Samples.shopping.id), EntityCodec.fieldsOf(Samples.milk)["listId"])
+    }
+
+    @Test
     fun versionsRoundTrip() {
         val versions = mapOf("title" to Hlc(5, 1, Samples.DEVICE_A), "when" to Hlc(7, 0, Samples.DEVICE_B))
         assertEquals(versions, EntityCodec.decodeVersions(EntityCodec.encodeVersions(versions)))

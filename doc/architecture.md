@@ -63,6 +63,7 @@ The local DB is the source of truth on each phone, and the UI reads only the loc
 | D9 | Weeks start on Monday; 24-hour clock in every language | Family preference | Follow the phone's locale |
 | D10 | English and Polish; the app follows the system language (and the Android 13+ per-app language setting) | Family preference | English only |
 | D11 | Distribution as a signed APK, registered through a free limited distribution account (Android developer verification) | Normal installs and updates on our phones once verification applies worldwide (January 2027); no public store listing | Google Play (public listing and review); installing with `adb` every time |
+| D12 | Lists (shopping, to-dos, packing) are one kind of shared checklist, synced like events, with items as separate entities | Replaces Google Keep with our own encrypted copy; one model covers all three uses; items edited on two phones at once merge per field | Keep on Google Keep; separate list types with their own features from the start; private lists (not possible: every phone receives all data) |
 
 ## Platform constraints we design around
 
@@ -74,7 +75,7 @@ The local DB is the source of truth on each phone, and the UI reads only the loc
 
 ## Phases
 
-- **v1**: family setup and pairing; members; one-off and repeating events; personal reminders, notes, attachments; agenda whose week strip opens into the month; light and dark theme; English and Polish; storage mailbox sync; daily snapshots; one-time import from phone calendars and `.ics` files.
+- **v1**: family setup and pairing; members; one-off and repeating events; personal reminders, notes, attachments; agenda whose week strip opens into the month; shared checklists (shopping, to-dos, packing) in a Lists tab; light and dark theme; English and Polish; storage mailbox sync; daily snapshots; one-time import from phone calendars and `.ics` files.
 - **v2**: `.ics` link subscriptions (school, club), refreshed by the device that added them; share an event as `.ics`; manual encrypted backup export to any location through the system file picker; "Recently deleted" with restore; family key rotation.
 - **Later, if needed**: phone-to-phone sync on home Wi-Fi or via Nearby; read-only mirroring of a phone calendar (for example a work calendar); other storage behind the same `Mailbox` interface (Koofr over WebDAV, OneDrive).
 

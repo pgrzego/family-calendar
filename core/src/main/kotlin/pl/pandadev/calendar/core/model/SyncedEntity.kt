@@ -28,6 +28,12 @@ public enum class EntityType {
     @SerialName("calendar") CALENDAR,
     @SerialName("event") EVENT,
     @SerialName("attachment") ATTACHMENT,
+
+    /** Schema 2. */
+    @SerialName("list") LIST,
+
+    /** Schema 2. */
+    @SerialName("listItem") LIST_ITEM,
 }
 
 public val SyncedEntity.type: EntityType
@@ -38,6 +44,8 @@ public val SyncedEntity.type: EntityType
         is Calendar -> EntityType.CALENDAR
         is Event -> EntityType.EVENT
         is Attachment -> EntityType.ATTACHMENT
+        is Checklist -> EntityType.LIST
+        is ChecklistItem -> EntityType.LIST_ITEM
     }
 
 /** Ties an [EntityType] to its Kotlin class, for typed reads from the store. */
@@ -54,6 +62,8 @@ public class EntityKind<out T : SyncedEntity> private constructor(
         public val CALENDAR: EntityKind<Calendar> = EntityKind(EntityType.CALENDAR, Calendar.serializer())
         public val EVENT: EntityKind<Event> = EntityKind(EntityType.EVENT, Event.serializer())
         public val ATTACHMENT: EntityKind<Attachment> = EntityKind(EntityType.ATTACHMENT, Attachment.serializer())
+        public val LIST: EntityKind<Checklist> = EntityKind(EntityType.LIST, Checklist.serializer())
+        public val LIST_ITEM: EntityKind<ChecklistItem> = EntityKind(EntityType.LIST_ITEM, ChecklistItem.serializer())
 
         public fun of(type: EntityType): EntityKind<SyncedEntity> = when (type) {
             EntityType.FAMILY -> FAMILY
@@ -62,6 +72,8 @@ public class EntityKind<out T : SyncedEntity> private constructor(
             EntityType.CALENDAR -> CALENDAR
             EntityType.EVENT -> EVENT
             EntityType.ATTACHMENT -> ATTACHMENT
+            EntityType.LIST -> LIST
+            EntityType.LIST_ITEM -> LIST_ITEM
         }
     }
 }

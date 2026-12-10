@@ -35,6 +35,19 @@ class SyncFilesTest {
     }
 
     @Test
+    fun bundleFromANewerSchemaIsReportedAsSuch() {
+        // A future op type this app doesn't know must not look like a broken file.
+        val newer = """{"format":1,"schema":3,"family":"${Samples.family.id}",""" +
+            """"device":"${Samples.DEVICE_A}","seq":1,"createdAt":"2027-01-01T00:00:00Z",""" +
+            """"ops":[{"hlc":"x","type":"meal","id":"m","set":{}}]}"""
+        val bytes = ByteArrayOutputStream().also { out ->
+            GZIPOutputStream(out).use { it.write(newer.toByteArray(Charsets.UTF_8)) }
+        }.toByteArray()
+        val error = assertThrows(SyncFileException::class.java) { SyncFormat.decodeBundle(bytes) }
+        assertEquals(SyncFileException.Reason.NEWER_SCHEMA, error.reason)
+    }
+
+    @Test
     fun stateAndMarkerRoundTrip() {
         val state = DeviceState(
             device = Samples.DEVICE_A,

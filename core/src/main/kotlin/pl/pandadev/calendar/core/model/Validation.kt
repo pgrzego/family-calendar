@@ -20,6 +20,10 @@ public object Limits {
     public const val REMINDERS_MAX: Int = 5
     public const val REMINDER_MINUTES_MAX: Int = 4 * 7 * 24 * 60
     public const val REMINDER_DAYS_MAX: Int = 28
+    public const val LIST_NAME_MAX: Int = 60
+    public const val LIST_ITEM_MAX: Int = 500
+    public const val LISTS_MAX: Int = 100
+    public const val LIST_ITEMS_MAX: Int = 1_000
     public val ATTACHMENT_MIME_TYPES: Set<String> = setOf("application/pdf", "image/jpeg", "image/webp", "image/png")
 }
 
@@ -42,6 +46,9 @@ public enum class Problem {
     CONTENT_ID_INVALID,
     TOO_MANY_REMINDERS,
     REMINDER_INVALID,
+    ITEM_BLANK,
+    ITEM_TOO_LONG,
+    POSITION_INVALID,
 }
 
 /**
@@ -67,6 +74,16 @@ public object Validation {
             }
             is Event -> checkEvent(entity)
             is Attachment -> checkAttachment(entity)
+            is Checklist -> {
+                checkName(entity.name, Limits.LIST_NAME_MAX)
+                if (!OrderKey.isValid(entity.position)) add(Problem.POSITION_INVALID)
+            }
+            is ChecklistItem -> {
+                if (entity.text.isBlank()) add(Problem.ITEM_BLANK)
+                if (entity.text.codePointLength() > Limits.LIST_ITEM_MAX) add(Problem.ITEM_TOO_LONG)
+                if (!Ids.isUuid(entity.listId)) add(Problem.ID_INVALID)
+                if (!OrderKey.isValid(entity.position)) add(Problem.POSITION_INVALID)
+            }
         }
     }
 

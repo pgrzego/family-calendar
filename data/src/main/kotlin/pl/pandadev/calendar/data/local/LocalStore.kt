@@ -15,6 +15,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import pl.pandadev.calendar.core.model.Attachment
+import pl.pandadev.calendar.core.model.ChecklistItem
 import pl.pandadev.calendar.core.model.DeviceIds
 import pl.pandadev.calendar.core.model.EntityKind
 import pl.pandadev.calendar.core.model.EntityType
@@ -104,6 +105,18 @@ class LocalStore internal constructor(
         db.withTransaction { deleteLocked(identity, type, id) }
     }
 
+    /**
+     * Deletes several entities of one kind in one transaction, for example a list's ticked items.
+     * Deleting a list also deletes its items.
+     */
+    suspend fun deleteAll(type: EntityType, ids: List<String>): SaveResult = writeMutex.withLock {
+        val identity = identityLocked()
+        db.withTransaction {
+            val results = ids.map { deleteLocked(identity, type, it) }
+            if (SaveResult.Saved in results) SaveResult.Saved else SaveResult.Unchanged
+        }
+    }
+
     /** The changed single occurrences (overrides) of a repeating event that aren't deleted. */
     suspend fun overrides(seriesId: String): List<Event> =
         db.entities().liveChildren(EntityType.EVENT, seriesId).mapNotNull { decode(EntityKind.EVENT, it) }
@@ -128,6 +141,12 @@ class LocalStore internal constructor(
         db.entities()
             .observeVisibleInRange(EntityType.EVENT, range.start.toEpochMilli(), range.end.toEpochMilli())
             .map { rows -> rows.mapNotNull { decode(EntityKind.EVENT, it) } }
+
+    /** The items of a list that aren't deleted, in no particular order. */
+    fun observeListItems(listId: String): Flow<List<ChecklistItem>> =
+        db.entities()
+            .observeVisibleChildren(EntityType.LIST_ITEM, listId)
+            .map { rows -> rows.mapNotNull { decode(EntityKind.LIST_ITEM, it) } }
 
     fun observeAttachments(eventId: String): Flow<List<Attachment>> =
         db.entities()
@@ -343,6 +362,11 @@ class LocalStore internal constructor(
             }
             db.reminders().delete(id)
         }
+        if (type == EntityType.LIST) {
+            for (row in db.entities().liveChildren(EntityType.LIST_ITEM, id)) {
+                writeLocalOp(stateOf(row), Op(identity.hlc.now(), row.type, row.id, FieldState.DELETE_SET))
+            }
+        }
         return SaveResult.Saved
     }
 
@@ -377,7 +401,12 @@ class LocalStore internal constructor(
             versions = EntityCodec.encodeVersions(state.versions),
             deleted = state.deleted,
             decodable = entity != null && (event == null || range != null),
-            parentId = (entity as? Attachment)?.eventId ?: event?.seriesId,
+            parentId = when (entity) {
+                is Attachment -> entity.eventId
+                is ChecklistItem -> entity.listId
+                is Event -> entity.seriesId
+                else -> null
+            },
             rangeStart = range?.first,
             rangeEnd = range?.second,
             recurring = event?.recurrence != null,

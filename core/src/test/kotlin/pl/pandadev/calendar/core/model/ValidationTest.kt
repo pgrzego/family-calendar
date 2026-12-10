@@ -17,6 +17,20 @@ class ValidationTest {
     }
 
     @Test
+    fun listProblems() {
+        assertEquals(
+            listOf(Problem.NAME_BLANK, Problem.POSITION_INVALID),
+            Validation.problems(Samples.shopping.copy(name = "  ", position = "a0")),
+        )
+        val item = Samples.milk.copy(text = "x".repeat(Limits.LIST_ITEM_MAX + 1), listId = "shopping", position = "")
+        assertEquals(
+            listOf(Problem.ITEM_TOO_LONG, Problem.ID_INVALID, Problem.POSITION_INVALID),
+            Validation.problems(item),
+        )
+        assertEquals(listOf(Problem.ITEM_BLANK), Validation.problems(Samples.milk.copy(text = " ")))
+    }
+
+    @Test
     fun eventProblems() {
         val start = LocalDateTime.parse("2026-12-03T17:30")
         val broken = swimming.copy(

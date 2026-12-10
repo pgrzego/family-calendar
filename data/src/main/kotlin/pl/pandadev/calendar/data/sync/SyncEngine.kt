@@ -300,8 +300,12 @@ class SyncEngine internal constructor(
                 val identity = MailboxKeys.bundleIdentity(config.familyId, device, seq)
                 SyncFormat.decodeBundle(SealedFile.open(file, FileKind.BUNDLE, config.keyEpoch, identity, session.aead))
             } catch (e: SyncFileException) {
-                val keyChanged = e.reason == SyncFileException.Reason.KEY_EPOCH
-                return applied to if (keyChanged) SyncError.KEY_CHANGED else SyncError.CORRUPT_FILE
+                val error = when (e.reason) {
+                    SyncFileException.Reason.KEY_EPOCH -> SyncError.KEY_CHANGED
+                    SyncFileException.Reason.NEWER_SCHEMA -> SyncError.NEWER_APP_NEEDED
+                    else -> SyncError.CORRUPT_FILE
+                }
+                return applied to error
             }
             if (bundle.schema > SyncFormat.SCHEMA) return applied to SyncError.NEWER_APP_NEEDED
             if (bundle.family != config.familyId || bundle.device != device || bundle.seq != seq) {

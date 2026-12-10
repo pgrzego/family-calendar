@@ -60,5 +60,9 @@ internal object Samples {
         createdBy = DEVICE_B,
     )
 
-    val all: List<SyncedEntity> = listOf(family, adult, kid, device, calendar, swimming, nutcracker, ticket)
+    val shopping = Checklist(uuid(30), "Shopping", position = "V", createdAt = CREATED, createdBy = DEVICE_A)
+    val milk = ChecklistItem(uuid(31), shopping.id, "Milk", checked = true, position = "V", CREATED, DEVICE_B)
+
+    val all: List<SyncedEntity> =
+        listOf(family, adult, kid, device, calendar, swimming, nutcracker, ticket, shopping, milk)
 }

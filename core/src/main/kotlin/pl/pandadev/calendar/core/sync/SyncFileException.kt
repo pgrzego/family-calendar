@@ -18,5 +18,8 @@ public class SyncFileException(
 
         /** Inflates beyond the size limit. */
         TOO_LARGE,
+
+        /** Written by a newer app, with a schema this app doesn't know. */
+        NEWER_SCHEMA,
     }
 }

@@ -113,6 +113,42 @@ Limits and processing:
 - Photos are downscaled to 2560 px on the long edge and re-encoded (JPEG or WebP, quality ~85). GPS location is removed from photo metadata.
 - PDFs are stored unchanged.
 
+### List
+
+Shared checklists for shopping, to-dos and packing (schema 2). There is one kind of list: a name and items to tick. Every list belongs to the whole family.
+
+| Field | Type | Notes |
+|---|---|---|
+| id | UUID | |
+| name | text | "Shopping", "Weekend trip". Required, max 60 chars |
+| position | order key | Place among the lists (see [Ordering](#ordering)) |
+
+### List item
+
+| Field | Type | Notes |
+|---|---|---|
+| id | UUID | |
+| listId | UUID | |
+| text | text | Required, max 500 chars, one line |
+| checked | bool | Ticked |
+| position | order key | Place in its list; unchanged by ticking |
+
+Items are separate entities, not a list inside the List, for the same reason as attachments: two people can add, tick or edit different items at the same time and nothing is overwritten. Each field follows the normal per-field rules, so if one phone ticks "Milk" while the other renames it to "Oat milk", both changes are kept. If both tick and untick it, the later change wins.
+
+#### Ordering
+
+`position` is an order key: a short string of the characters `0–9`, `A–Z`, `a–z`, compared as plain text. A new or moved entry gets a key between its new neighbours (for example `aV` between `a` and `b`; a key never ends in `0`, so there is always room before it), so moving it changes only its own `position`, and the keys never run out. Two phones that put an entry in the same spot at the same time may produce the same key; ties are broken by `id`, so every phone shows the same order.
+
+#### Behaviour
+
+- New items go to the end of the open items. Pasting several lines adds one item per line.
+- Ticked items move to a *Done* section under the open ones, keeping their order; unticking puts an item back where it was, because its `position` didn't change.
+- *Uncheck all* unticks every item, to reuse a list (packing). It is one op per ticked item.
+- *Delete done items* deletes the ticked items, each with its own delete op.
+- Open items and lists are reordered by dragging their handle (TalkBack: *Move up* / *Move down*). Done items keep their place.
+- Deleting a list also deletes its items (each with its own delete op), as deleting an event deletes its attachments.
+- Limits: 100 lists, 1,000 items per list. Lists aren't part of reminders or of the calendar's person filter.
+
 ## Local-only data (never synced)
 
 - **Reminders**, per event and per phone. Each item is `{"minutesBefore": 120}` (timed events) or `{"daysBefore": 1, "at": "18:00"}` (all-day events), max 5 per event. For a repeating event they apply to every occurrence; a changed occurrence without its own set uses its series' set. Switching an event between timed and all-day drops its own set, so the defaults apply again.
@@ -129,7 +165,7 @@ Each phone keeps its copy in a Room database in app-private storage (`:data`, pa
 
 | Table | Contents |
 |---|---|
-| `synced_entity` | One row per synced entity, keyed by `(type, id)`. `fields` (JSON of every field and field group, unknown keys from newer versions included) and `versions` (JSON: field name → HLC) are the source of truth. The other columns are derived on every write, for queries only: `deleted`; `decodable` (false while the fields don't form a valid entity, for example an edit that arrived before the create op); `parent_id` (an attachment's event, or an override's series); for events `range_start`/`range_end` (epoch millis, widened by a day for all-day events so the filter works in every time zone) and `recurring`. |
+| `synced_entity` | One row per synced entity, keyed by `(type, id)`. `fields` (JSON of every field and field group, unknown keys from newer versions included) and `versions` (JSON: field name → HLC) are the source of truth. The other columns are derived on every write, for queries only: `deleted`; `decodable` (false while the fields don't form a valid entity, for example an edit that arrived before the create op); `parent_id` (an attachment's event, an override's series, or a list item's list); for events `range_start`/`range_end` (epoch millis, widened by a day for all-day events so the filter works in every time zone) and `recurring`. |
 | `outbox` | Local ops waiting for the next bundle, in order |
 | `local_value` | Small local values: `device.id`, `hlc.last` (the clock survives restarts), `member.me` (the member who uses this phone, shown as "Me"; set at family setup), the sync cursors, `reminders.defaults` (JSON), `reminders.shownUntil` (until when reminders have been shown) and `notifications.asked`. Never secrets. |
 | `reminder_set` | This phone's reminders per event (JSON list). A missing row means the defaults apply. |

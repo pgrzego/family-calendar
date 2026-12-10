@@ -9,6 +9,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import pl.pandadev.calendar.core.model.Attachment
 import pl.pandadev.calendar.core.model.Calendar
+import pl.pandadev.calendar.core.model.Checklist
+import pl.pandadev.calendar.core.model.ChecklistItem
 import pl.pandadev.calendar.core.model.Device
 import pl.pandadev.calendar.core.model.EntityKind
 import pl.pandadev.calendar.core.model.Event
@@ -40,6 +42,8 @@ public object EntityCodec {
             is Calendar -> json.encodeToJsonElement(Calendar.serializer(), entity)
             is Event -> json.encodeToJsonElement(Event.serializer(), entity)
             is Attachment -> json.encodeToJsonElement(Attachment.serializer(), entity)
+            is Checklist -> json.encodeToJsonElement(Checklist.serializer(), entity)
+            is ChecklistItem -> json.encodeToJsonElement(ChecklistItem.serializer(), entity)
         }
         return JsonObject(element.jsonObject - FieldState.ID)
     }
