@@ -5,8 +5,11 @@ package pl.pandadev.calendar.data.sync
  * Implementations throw [MailboxException] for expected failures.
  */
 interface Mailbox : AutoCloseable {
-    /** The file's bytes, or null if there is no such file. */
-    suspend fun get(key: String): ByteArray?
+    /**
+     * The file's bytes, or null if there is no such file. A file larger than [maxBytes] isn't
+     * downloaded and fails with [MailboxException.Kind.TOO_LARGE] (SEC-NET-6).
+     */
+    suspend fun get(key: String, maxBytes: Int): ByteArray?
 
     suspend fun put(key: String, bytes: ByteArray)
 
@@ -43,5 +46,8 @@ class MailboxException(
 
         /** The storage answered with an error. Retried later. */
         SERVER,
+
+        /** The file is larger than the caller allows, or of unknown size. It wasn't downloaded. */
+        TOO_LARGE,
     }
 }

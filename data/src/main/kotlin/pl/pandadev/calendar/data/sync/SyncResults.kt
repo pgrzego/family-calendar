@@ -33,6 +33,7 @@ enum class SyncError(val transient: Boolean) {
             MailboxException.Kind.BUCKET_NOT_FOUND -> BUCKET_NOT_FOUND
             MailboxException.Kind.CLOCK_SKEW -> CLOCK_SKEW
             MailboxException.Kind.SERVER -> SERVER
+            MailboxException.Kind.TOO_LARGE -> CORRUPT_FILE
         }
     }
 }

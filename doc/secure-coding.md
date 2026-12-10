@@ -42,7 +42,7 @@ What we protect and against whom is in [security.md](security.md). In short:
 - **SEC-NET-3** The app talks to one host: `s3.waw.io.cloud.ovh.net`. No analytics, ads, crash reporting or remote configuration SDKs. A new host needs a recorded decision in [architecture.md](architecture.md).
 - **SEC-NET-4** No certificate pinning: OVH certificate renewals would break sync. System CAs plus end-to-end encryption are enough here (a documented deviation from MASVS-NETWORK-2).
 - **SEC-NET-5** S3 client settings: endpoint above, region `waw`, Signature V4. Checksum calculation and validation are set to "when required", for compatibility with S3-compatible providers. Timeouts are set, and retries use exponential backoff.
-- **SEC-NET-6** Downloads are size-checked before reading: bundles up to 1 MB, device state files up to 64 KB, snapshots up to 50 MB, blobs up to 20 MB plus encryption overhead. Anything larger is rejected.
+- **SEC-NET-6** Downloads are size-checked before reading: bundles up to 1 MB, the family marker and device state files up to 64 KB, snapshots up to 50 MB, blobs up to 20 MB plus encryption overhead. Anything larger, or of unknown size, is rejected without being downloaded and counts as a file that can't be read ([sync.md](sync.md#failure-and-edge-cases)).
 
 ## Platform interaction (MASVS-PLATFORM)
 

@@ -29,9 +29,11 @@ internal class FakeMailbox(
     private val keyId: String,
     private val secretKey: String,
 ) : Mailbox {
-    override suspend fun get(key: String): ByteArray? {
+    override suspend fun get(key: String, maxBytes: Int): ByteArray? {
         checkAccess()
-        return storage.files[key]?.copyOf()
+        val bytes = storage.files[key] ?: return null
+        if (bytes.size > maxBytes) throw MailboxException(MailboxException.Kind.TOO_LARGE, "too large")
+        return bytes.copyOf()
     }
 
     override suspend fun put(key: String, bytes: ByteArray) {

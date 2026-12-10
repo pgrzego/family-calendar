@@ -169,6 +169,7 @@ Security details are in [security.md](security.md#pairing).
 | No network | Everything works locally; the outbox grows; push resumes when online |
 | Upload timed out but actually succeeded | The retry uploads the same file again; readers ignore the duplicate |
 | Next bundle not visible yet | Stop for that device and retry on the next pull, or apply the gap rule |
+| A bundle is larger than its limit (SEC-NET-6), fails decryption or doesn't match its name | It isn't applied, and an oversized one isn't even downloaded. That device's bundles wait, the other devices' are still applied, and the app shows "A file from another phone couldn't be read". Restoring the file's earlier version in OVH (kept for 30 days) lets sync continue. |
 | Objects deleted by mistake, or bucket emptied | Restore the earlier versions (kept for 30 days). Otherwise a phone that finds `family.bin` missing while it has local data re-seeds the bucket: it uploads `family.bin` and a fresh snapshot and keeps its `seq` numbering. The other phone continues through the gap rule. |
 | App reinstalled or data cleared | Treated as a new device: pair again. The old `deviceId` is retired from the other phone. |
 | Phone clock wrong | HLC keeps the order consistent; a warning is logged |

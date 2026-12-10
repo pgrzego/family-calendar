@@ -39,11 +39,13 @@ internal class S3Mailbox(
         responseChecksumValidation = ResponseHttpChecksumConfig.WHEN_REQUIRED
     }
 
-    override suspend fun get(key: String): ByteArray? = call {
+    override suspend fun get(key: String, maxBytes: Int): ByteArray? = call {
         try {
             client.getObject(GetObjectRequest { bucket = bucketName; this.key = key }) { response ->
-                response.body?.toByteArray() ?: ByteArray(0)
-            }
+                // SEC-NET-6: the size is checked first; the content is authenticated only once it's all here.
+                val size = response.contentLength ?: response.body?.contentLength
+                if (size == null || size > maxBytes) null else response.body?.toByteArray() ?: ByteArray(0)
+            } ?: throw MailboxException(MailboxException.Kind.TOO_LARGE, "file too large")
         } catch (e: NoSuchKey) {
             null
         }

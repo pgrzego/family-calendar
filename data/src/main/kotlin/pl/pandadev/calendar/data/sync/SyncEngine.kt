@@ -112,7 +112,7 @@ class SyncEngine internal constructor(
             ?: randomBytes(FamilyKeys.SECRET_BYTES).also { secrets.put(SecretName.FAMILY_SECRET, it) }
         try {
             mailboxes.open(bucketName, keyId, secretKey).use { mailbox ->
-                val existing = mailbox.get(MailboxKeys.FAMILY)
+                val existing = mailbox.get(MailboxKeys.FAMILY, SyncFormat.MAX_SMALL_FILE_BYTES)
                 if (existing == null) {
                     mailbox.put(MailboxKeys.FAMILY, sealMarker(secret, family.id, FIRST_KEY_EPOCH))
                 } else if (!isOwnMarker(existing, secret, family.id)) {
@@ -146,7 +146,7 @@ class SyncEngine internal constructor(
             ?: return@locked PairingCodeResult.Failed(SyncError.SECRETS_MISSING)
         try {
             mailboxes.open(config.bucket, keyId, secretKey).use { mailbox ->
-                if (mailbox.get(MailboxKeys.FAMILY) == null) {
+                if (mailbox.get(MailboxKeys.FAMILY, SyncFormat.MAX_SMALL_FILE_BYTES) == null) {
                     return@locked PairingCodeResult.Failed(SyncError.BUCKET_NOT_FOUND)
                 }
             }
@@ -173,7 +173,8 @@ class SyncEngine internal constructor(
                 return@locked JoinResult.AlreadySetUp
             }
             mailboxes.open(payload.bucket, payload.accessKeyId, payload.secretAccessKey).use { mailbox ->
-                val file = mailbox.get(MailboxKeys.FAMILY) ?: return@locked JoinResult.FamilyNotFound
+                val file = mailbox.get(MailboxKeys.FAMILY, SyncFormat.MAX_SMALL_FILE_BYTES)
+                    ?: return@locked JoinResult.FamilyNotFound
                 val marker = try {
                     openMarker(file, secret, payload.familyId, payload.keyEpoch)
                 } catch (e: SyncFileException) {
@@ -295,8 +296,9 @@ class SyncEngine internal constructor(
             if (seq < next) continue
             // A missing number: cleaned up, or not visible yet. Waits for a later pull (or a snapshot, v1.1).
             if (seq > next) return applied to SyncError.WAITING_FOR_DATA
-            val file = session.mailbox.get(MailboxKeys.bundle(device, seq)) ?: return applied to null
             val bundle = try {
+                val file = session.mailbox.getChecked(MailboxKeys.bundle(device, seq), SyncFormat.MAX_BUNDLE_FILE_BYTES)
+                    ?: return applied to null
                 val identity = MailboxKeys.bundleIdentity(config.familyId, device, seq)
                 SyncFormat.decodeBundle(SealedFile.open(file, FileKind.BUNDLE, config.keyEpoch, identity, session.aead))
             } catch (e: SyncFileException) {
@@ -316,6 +318,15 @@ class SyncEngine internal constructor(
         }
         return applied to null
     }
+
+    /** [Mailbox.get], with a file over [maxBytes] reported like one that fails decryption: that device waits. */
+    private suspend fun Mailbox.getChecked(key: String, maxBytes: Int): ByteArray? =
+        try {
+            get(key, maxBytes)
+        } catch (e: MailboxException) {
+            if (e.kind != MailboxException.Kind.TOO_LARGE) throw e
+            throw SyncFileException(SyncFileException.Reason.TOO_LARGE, "file too large", e)
+        }
 
     private suspend fun uploadState(session: Session) {
         val config = session.config
@@ -337,8 +348,9 @@ class SyncEngine internal constructor(
         val config = session.config
         val peers = parsePeers(store.localValue(KEY_PEERS)).toMutableMap()
         for (device in devices) {
-            val file = session.mailbox.get(MailboxKeys.state(device)) ?: continue
             try {
+                val file = session.mailbox.getChecked(MailboxKeys.state(device), SyncFormat.MAX_SMALL_FILE_BYTES)
+                    ?: continue
                 val identity = MailboxKeys.stateIdentity(config.familyId, device)
                 val content = SealedFile.open(file, FileKind.STATE, config.keyEpoch, identity, session.aead)
                 val state = SyncFormat.decodeState(content)

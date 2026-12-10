@@ -63,6 +63,15 @@ public object SyncFormat {
     public const val MAX_BUNDLE_OPS: Int = 500
     public const val MAX_BUNDLE_BYTES: Int = 1_000_000
 
+    /**
+     * The largest sealed bundle a phone downloads (SEC-NET-6): the content plus room for the
+     * header, nonce and tag.
+     */
+    public const val MAX_BUNDLE_FILE_BYTES: Int = MAX_BUNDLE_BYTES + 1024
+
+    /** The largest sealed family marker or device state file a phone downloads (SEC-NET-6). */
+    public const val MAX_SMALL_FILE_BYTES: Int = 64 * 1024
+
     /** Guards against decompression bombs. */
     private const val MAX_INFLATED_BYTES = 16 * 1024 * 1024
     private const val BUFFER_BYTES = 8 * 1024

@@ -31,6 +31,7 @@ import pl.pandadev.calendar.core.sync.FamilyKeys
 import pl.pandadev.calendar.core.sync.MailboxKeys
 import pl.pandadev.calendar.core.sync.PairingPayload
 import pl.pandadev.calendar.core.sync.RecoveryCode
+import pl.pandadev.calendar.core.sync.SyncFormat
 import pl.pandadev.calendar.data.local.AppDatabase
 import pl.pandadev.calendar.data.local.LocalStore
 import pl.pandadev.calendar.data.local.SaveResult
@@ -183,6 +184,23 @@ class SyncEngineTest {
         val result = engineA.sync() as SyncResult.Done
         assertEquals(SyncError.CORRUPT_FILE, result.problem)
         assertEquals("Swimming lesson", storeA.get(EntityKind.EVENT, swimming.id)?.title)
+    }
+
+    @Test
+    fun oversizedFilesAreNotDownloaded() = runBlocking<Unit> {
+        val (storeA, engineA) = firstPhone()
+        engineA.sync()
+        val (storeB, engineB) = secondPhone(engineA)
+        storeB.save(requireNotNull(storeB.get(EntityKind.EVENT, swimming.id)).copy(title = "Swim"))
+        engineB.sync()
+        // Anyone with a storage key can put a huge file in a bundle's place (SEC-NET-6).
+        storage.files[bundleKeys(storeB).last()] = ByteArray(SyncFormat.MAX_BUNDLE_FILE_BYTES + 1)
+        val result = engineA.sync() as SyncResult.Done
+        assertEquals(SyncError.CORRUPT_FILE, result.problem)
+        assertEquals("Swimming lesson", storeA.get(EntityKind.EVENT, swimming.id)?.title)
+
+        storage.files[MailboxKeys.FAMILY] = ByteArray(SyncFormat.MAX_SMALL_FILE_BYTES + 1)
+        assertEquals(PairingCodeResult.Failed(SyncError.CORRUPT_FILE), engineA.pairingCode("KEYC", "secret-c"))
     }
 
     @Test
