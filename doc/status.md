@@ -65,7 +65,7 @@ Other open work:
 ## Test setup
 
 - The owner's phone (Android 16) runs the release build.
-- An Android Studio Pixel emulator acts as the second family device, with debug and release builds.
+- An Android Studio Pixel emulator acts as the second family device. It runs only the debug build (`pl.pandadev.calendar.debug`), so update it with `adb -e install -r app/build/outputs/apk/debug/app-debug.apk`. `./gradlew installDebug` would also install the debug app on the phone while both are connected.
 - Both are paired on the test bucket. The second adult's phone isn't set up yet.
 - When the owner pastes logs, check which device they come from; logs from the emulator have been mistaken for the phone's before.
 
