@@ -50,6 +50,7 @@
     <string name="editor_starts">Starts</string>
     <string name="editor_ends">Ends</string>
     <string name="editor_location">Location</string>
+    <string name="editor_open_in_maps">Open in maps</string>
     <string name="editor_notes">Notes</string>
     <string name="editor_deleted_elsewhere">This event was deleted on another phone.</string>
     <string name="editor_not_found">This event no longer exists.</string>

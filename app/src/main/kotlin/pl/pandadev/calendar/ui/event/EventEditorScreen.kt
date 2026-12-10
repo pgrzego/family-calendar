@@ -44,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -62,6 +63,7 @@ import pl.pandadev.calendar.ui.common.Formats
 import pl.pandadev.calendar.ui.common.MemberAvatar
 import pl.pandadev.calendar.ui.common.currentLocale
 import pl.pandadev.calendar.ui.common.memberLabel
+import pl.pandadev.calendar.ui.common.openInMaps
 import pl.pandadev.calendar.ui.common.problemText
 import pl.pandadev.calendar.ui.containerViewModel
 
@@ -307,11 +309,23 @@ private fun EditorFields(
         shown(Problem.RECURRENCE_INVALID)?.let { ErrorText(problemText(it)) }
 
         val locationProblem = shown(Problem.LOCATION_TOO_LONG)
+        val context = LocalContext.current
+        val openInMapsLabel = stringResource(R.string.editor_open_in_maps)
         OutlinedTextField(
             value = form.location,
             onValueChange = { value -> onEdit { it.copy(location = value) } },
             label = { Text(stringResource(R.string.editor_location)) },
             leadingIcon = { Icon(painterResource(R.drawable.ic_location), contentDescription = null) },
+            // Asks which map app to use, every time (SEC-PLT-10).
+            trailingIcon = if (form.location.isBlank()) {
+                null
+            } else {
+                {
+                    IconButton(onClick = { openInMaps(context, form.location, openInMapsLabel) }) {
+                        Icon(painterResource(R.drawable.ic_map), contentDescription = openInMapsLabel)
+                    }
+                }
+            },
             isError = locationProblem != null,
             supportingText = supporting(locationProblem),
             singleLine = true,

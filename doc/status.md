@@ -78,5 +78,6 @@ Other open work:
   - **List → calendar:** only the user's own scrolling changes the selection. The top row's day becomes selected once the previous day's last event has scrolled off the top. The week strip and the month title follow; scrolling the list folds an open month back to its week. No pinned day header.
   - **End of the list:** it ends plainly, with no "nothing more" line. The last two or three days can't reach the top; tapping them still selects them.
   - **Past days** (agreed 11 December 2026): in the list, each day before today, its header and its events, is drawn at 60% opacity, so scrolling into the past shows at a glance. Today stays as it is all day, and the calendar keeps its look.
+- **Location in a map app** (agreed 11 December 2026): on the event screen, a map button at the end of the Location field, shown when it isn't empty, opens Android's app chooser every time (Google Maps or any other app that opens `geo:` links) with the location as a search. Agenda rows stay as they are. Only the location leaves the app (SEC-PLT-10).
 - **Reminders:** personal to each phone (D6). One exact alarm. Notification permission is asked once, after an explanation.
 - **Distribution:** limited distribution account; application ID `pl.pandadev.calendar` (D11).

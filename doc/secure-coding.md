@@ -63,6 +63,7 @@ What we protect and against whom is in [security.md](security.md). In short:
   No camera (the Google code scanner doesn't need it), location, contacts or storage permissions.
 - **SEC-PLT-8** Photos are picked with the system Photo Picker and PDFs with the "Open document" picker. No broad media or file permissions.
 - **SEC-PLT-9** Reminder notifications use `VISIBILITY_PRIVATE` with a public version ("Event reminder"), so event titles don't appear on the lock screen unless the phone's settings allow it. Tapping one opens the main activity with the event's id; as that activity is exported, the id is checked and only chooses which event to show.
+- **SEC-PLT-10** Opening a location in a map app is the one case where event content leaves the app in an intent. Only the location text goes, URL-encoded as a `geo:0,0?q=` search, only when the user taps the map button, and always through Android's app chooser, so the user picks the app each time. The title, people, notes and everything else stay in the app.
 
 ## Code quality and supply chain (MASVS-CODE)
 
@@ -110,7 +111,7 @@ What we protect and against whom is in [security.md](security.md). In short:
 
 Run through this for every change:
 
-- [ ] No secrets, personal data or event content in logs, error messages, intents or the public version of notifications.
+- [ ] No secrets, personal data or event content in logs, error messages, intents (the location for a map app is the one exception, SEC-PLT-10) or the public version of notifications.
 - [ ] New external input (file, intent, network) is size-limited and validated; mailbox content is authenticated before parsing.
 - [ ] No new exported component, permission or network host, or it's recorded in [architecture.md](architecture.md).
 - [ ] Crypto changes stay in the `crypto` package and come with tests.
