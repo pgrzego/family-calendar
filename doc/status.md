@@ -26,6 +26,7 @@ Where the project stands, for whoever picks it up next. Update it when a feature
 | Reminders fixed on Android 13 | `7602c0e` |
 | Agenda list of every day with events, in step with the calendar both ways (replaces the one-day list) | `a0f2bf9` |
 | Past days faded in the Agenda list | `1da4c8c` |
+| Map button on the event's location, opening a map app the user picks | `cd4a911` |
 
 ## Waiting on the owner
 
