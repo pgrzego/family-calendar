@@ -35,7 +35,7 @@ Where the project stands, for whoever picks it up next. Update it when a feature
   Then try Lists on two devices:
   - create, add, tick, reorder;
   - Uncheck all, rename, Delete done items, Delete list (the list closes by itself on the other device).
-- **Check the security fixes** (`257624c`, `ab44955`; committed, not pushed, not yet tried on a phone):
+- **Check the security fixes** (`257624c`, `ab44955`; pushed, not yet tried on a phone):
   - Download size limit (SEC-NET-6): `SyncEngineTest.oversizedFilesAreNotDownloaded` passes on the emulator. Still to do: sync two devices as usual. This shows that OVH reports each file's size: if it didn't, every download would be refused with "A file from another phone couldn't be read".
   - Screen lock before the pairing code (SEC-AUT-1): on a phone with a screen lock, Family → Add phone → "Show code" must ask for the fingerprint or PIN first; cancelling must show no code.
   - Screen capture (SEC-STO-5): a screenshot of the Add phone and Set up sync screens must be refused.
