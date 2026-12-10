@@ -47,18 +47,23 @@ import kotlinx.coroutines.delay
 import pl.pandadev.calendar.BuildConfig
 import pl.pandadev.calendar.R
 import pl.pandadev.calendar.ui.common.SecureScreen
+import pl.pandadev.calendar.ui.common.confirmScreenLock
 import pl.pandadev.calendar.ui.containerViewModel
 
 private const val CODE_SECONDS = 120
 private const val QR_PIXELS = 720
 private const val SECONDS_PER_MINUTE = 60
 
-/** The new phone's storage key, then a QR code for it to scan; hidden after two minutes. */
+/**
+ * The new phone's storage key, then, after confirming the screen lock, a QR code for it to scan;
+ * hidden after two minutes. The screen can't be captured.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddPhoneScreen(onDone: () -> Unit) {
     val viewModel = containerViewModel { AddPhoneViewModel(it.syncEngine) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    SecureScreen()
 
     Scaffold(
         topBar = {
@@ -128,7 +133,12 @@ private fun KeyFields(state: AddPhoneUiState, viewModel: AddPhoneViewModel) {
     if (state.working) {
         CircularProgressIndicator()
     } else {
-        Button(onClick = viewModel::showCode, modifier = Modifier.fillMaxWidth()) {
+        val context = LocalContext.current
+        val title = stringResource(R.string.add_phone)
+        Button(
+            onClick = { confirmScreenLock(context, title, viewModel::showCode) },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Text(stringResource(R.string.add_phone_show))
         }
     }
@@ -136,7 +146,6 @@ private fun KeyFields(state: AddPhoneUiState, viewModel: AddPhoneViewModel) {
 
 @Composable
 private fun PairingCodeView(code: String, onHide: () -> Unit, onDone: () -> Unit) {
-    SecureScreen()
     val image = remember(code) { qrCode(code, QR_PIXELS) }
     var secondsLeft by remember(code) { mutableIntStateOf(CODE_SECONDS) }
     LaunchedEffect(code) {

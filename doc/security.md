@@ -61,7 +61,7 @@ After decrypting a blob, the reader also recomputes its `contentId` and compares
 
 ## Pairing
 
-- Pairing happens in person only. The owner first creates an access key for the new phone in OVH. On a paired phone, Family → Devices → "Add phone" asks for that key and then shows a QR code. The screen uses `FLAG_SECURE` (no screenshots or screen recording) and hides the code after 2 minutes.
+- Pairing happens in person only. The owner first creates an access key for the new phone in OVH. On a paired phone, Family → Devices → "Add phone" asks for that key, confirms the phone's screen lock and then shows a QR code. The screen uses `FLAG_SECURE` (no screenshots or screen recording) and hides the code after 2 minutes.
 - QR payload: `famcal:1:<familyId>:<keyEpoch>:<secret>:<bucket>:<accessKeyId>:<secretAccessKey>`, with the secrets base64url-encoded. The storage key is the new phone's own key; the paired phone uses it only to build the QR code and doesn't keep it.
 - The new phone scans the code and checks it by decrypting `family.bin`. It then stores the family secret and its storage key wrapped in its Keystore and asks which adult member it belongs to.
 

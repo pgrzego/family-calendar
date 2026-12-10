@@ -205,6 +205,7 @@
     <string name="storage_secret">Klucz tajny</string>
     <string name="storage_connect">Połącz</string>
     <string name="storage_invalid">Sprawdź nazwę kontenera i klucze.</string>
+    <string name="screen_lock_missing">Ten telefon nie ma blokady ekranu, więc każdy, kto weźmie go do ręki, może otworzyć kalendarz i jego klucze. Ustaw blokadę w ustawieniach telefonu.</string>
     <string name="storage_bucket_in_use">Ten kontener zawiera już kalendarz rodzinny. Aby z niego korzystać, dodaj ten telefon z telefonu, który jest już połączony.</string>
     <string name="storage_already">Synchronizacja jest już skonfigurowana.</string>
     <string name="recovery_title">Twój kod odzyskiwania</string>

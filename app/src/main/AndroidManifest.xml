@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Confirming the screen lock before the pairing code is shown (SEC-AUT-1). Granted without asking. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <!-- SEC-STO-3: no cloud backup and no device-to-device transfer (doc/backup-and-restore.md). -->
     <application

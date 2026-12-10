@@ -43,6 +43,7 @@ import pl.pandadev.calendar.BuildConfig
 import pl.pandadev.calendar.R
 import pl.pandadev.calendar.core.model.MemberKind
 import pl.pandadev.calendar.ui.common.MemberAvatar
+import pl.pandadev.calendar.ui.common.ScreenLockWarning
 import pl.pandadev.calendar.ui.containerViewModel
 
 /**
@@ -80,6 +81,7 @@ fun JoinScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.join_intro), style = MaterialTheme.typography.bodyMedium)
+            ScreenLockWarning()
             state.message?.let { Text(joinMessageText(it), color = MaterialTheme.colorScheme.error) }
             state.syncError?.let { Text(syncErrorText(it), color = MaterialTheme.colorScheme.error) }
             if (state.working) {

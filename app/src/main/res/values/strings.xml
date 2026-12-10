@@ -181,6 +181,7 @@
     <string name="storage_secret">Secret key</string>
     <string name="storage_connect">Connect</string>
     <string name="storage_invalid">Check the bucket name and the keys.</string>
+    <string name="screen_lock_missing">This phone has no screen lock, so anyone who picks it up can open the calendar and its keys. Set one in the phone\'s settings.</string>
     <string name="storage_bucket_in_use">This bucket already holds a family calendar. To use it, add this phone from a phone that\'s already connected.</string>
     <string name="storage_already">Sync is already set up.</string>
     <string name="recovery_title">Your recovery code</string>

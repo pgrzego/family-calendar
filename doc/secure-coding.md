@@ -16,7 +16,7 @@ What we protect and against whom is in [security.md](security.md). In short:
 - **SEC-STO-5** Screens that show or take secrets (pairing QR, recovery code, storage key entry) set `FLAG_SECURE`. The recovery code can't be copied. Secret input fields turn off autocorrect and suggestions (`KeyboardType.Password`). If a secret ever has to go to the clipboard, mark it sensitive (`ClipDescription.EXTRA_IS_SENSITIVE`) and clear it after 60 seconds.
 - **SEC-STO-6** Database access uses Room DAOs with bound parameters. No SQL built by joining strings; `@RawQuery` only with `SimpleSQLiteQuery` and bind arguments.
 - **SEC-STO-7** Attachment files are stored under generated names (`contentId`) in `filesDir/attachments`. Files handed to a viewer are shared through `FileProvider` only (SEC-PLT-5).
-- **SEC-STO-8** At setup, warn if the phone has no screen lock (`KeyguardManager.isDeviceSecure`). Protection of data at rest depends on it.
+- **SEC-STO-8** At setup, warn if the phone has no screen lock (`KeyguardManager.isDeviceSecure`): on the first-launch screen, when joining and when setting up sync. Protection of data at rest depends on it.
 
 ## Cryptography (MASVS-CRYPTO)
 
@@ -31,7 +31,7 @@ What we protect and against whom is in [security.md](security.md). In short:
 
 ## Authentication and authorization (MASVS-AUTH)
 
-- **SEC-AUT-1** The app has no login; the phone's screen lock is the gate. Sensitive actions (show the recovery code, add or remove a phone, restore) require confirming the screen lock again through `BiometricPrompt` (`BIOMETRIC_STRONG` or `DEVICE_CREDENTIAL`), every time.
+- **SEC-AUT-1** The app has no login; the phone's screen lock is the gate. Sensitive actions (show the recovery code, add or remove a phone, restore) require confirming the screen lock again through `BiometricPrompt` (`BIOMETRIC_STRONG` or `DEVICE_CREDENTIAL`), every time. The app uses Android's own `BiometricPrompt`, with no library. A phone with no screen lock has nothing to confirm, so the action goes ahead; SEC-STO-8 warns about such phones.
 - **SEC-AUT-2** Each phone holds only its own least-privilege storage key ([security.md](security.md#storage-access)). The app never holds OVH admin credentials or OVH API keys.
 - **SEC-AUT-3** Pairing data is accepted only from a QR code scanned inside the app, never from intents, links or other apps. The payload is checked strictly: prefix, number of fields, lengths, base64url alphabet.
 
@@ -57,6 +57,7 @@ What we protect and against whom is in [security.md](security.md). In short:
   - `POST_NOTIFICATIONS`
   - `USE_EXACT_ALARM`
   - `RECEIVE_BOOT_COMPLETED`
+  - `USE_BIOMETRIC`, to confirm the screen lock (SEC-AUT-1); Android grants it without asking
   - `READ_CALENDAR`, only when importing from phone calendars
 
   No camera (the Google code scanner doesn't need it), location, contacts or storage permissions.

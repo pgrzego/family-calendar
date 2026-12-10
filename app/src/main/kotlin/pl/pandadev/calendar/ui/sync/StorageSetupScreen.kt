@@ -31,15 +31,17 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.pandadev.calendar.R
+import pl.pandadev.calendar.ui.common.ScreenLockWarning
 import pl.pandadev.calendar.ui.common.SecureScreen
 import pl.pandadev.calendar.ui.containerViewModel
 
-/** Bucket name and this phone's storage key; then the recovery code, shown once. */
+/** Bucket name and this phone's storage key; then the recovery code, shown once. The screen can't be captured. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StorageSetupScreen(onDone: () -> Unit) {
     val viewModel = containerViewModel { StorageSetupViewModel(it.syncEngine, it.syncScheduler) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    SecureScreen()
 
     Scaffold(
         topBar = {
@@ -80,6 +82,7 @@ private fun StorageFields(state: StorageSetupUiState, viewModel: StorageSetupVie
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    ScreenLockWarning()
     OutlinedTextField(
         value = state.bucket,
         onValueChange = viewModel::onBucketChange,
@@ -129,10 +132,9 @@ private fun setupMessageText(message: SetupMessage): String = when (message) {
     is SetupMessage.Sync -> syncErrorText(message.error)
 }
 
-/** The family secret for people. The screen can't be captured while it's shown. */
+/** The family secret for people. */
 @Composable
 private fun RecoveryCodeView(code: String, onDone: () -> Unit) {
-    SecureScreen()
     Text(stringResource(R.string.recovery_title), style = MaterialTheme.typography.titleLarge)
     Text(stringResource(R.string.recovery_explanation), style = MaterialTheme.typography.bodyMedium)
     Text(

@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.pandadev.calendar.R
 import pl.pandadev.calendar.core.model.Problem
+import pl.pandadev.calendar.ui.common.ScreenLockWarning
 import pl.pandadev.calendar.ui.common.problemText
 import pl.pandadev.calendar.ui.containerViewModel
 
@@ -58,6 +59,7 @@ fun SetupScreen(onJoin: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            ScreenLockWarning()
             NameField(
                 value = state.familyName,
                 onValueChange = viewModel::onFamilyNameChange,
