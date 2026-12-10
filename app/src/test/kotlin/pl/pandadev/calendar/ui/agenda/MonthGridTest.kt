@@ -25,6 +25,12 @@ class MonthGridTest {
         audience = audience,
     )
 
+    /** The grid's days that have events, as the list holds them. */
+    private fun gridDays(events: List<Event>, month: YearMonth, zone: ZoneId, memberFilter: String?): List<AgendaDay> {
+        val first = MonthGrid.firstDay(month)
+        return Agenda.days(events, first, first.plusDays(MonthGrid.dayCount(month)), zone, memberFilter)
+    }
+
     @Test
     fun gridIsWholeWeeksFromMonday() {
         // December 2026: Monday 30 November to Sunday 3 January.
@@ -44,7 +50,7 @@ class MonthGridTest {
             Audience.of(setOf(kid)),
         ).copy(recurrence = Recurrence("FREQ=WEEKLY"))
         val newYear = timed("new-year", "2026-12-31T20:00", "2027-01-01T02:00")
-        val days = MonthGrid.days(listOf(swimming, newYear), december, warsaw, memberFilter = null)
+        val days = gridDays(listOf(swimming, newYear), december, warsaw, memberFilter = null)
         val cells = MonthGrid.cells(december, days, memberOrder = listOf(me, kid))
 
         assertEquals(35, cells.size)
@@ -61,7 +67,7 @@ class MonthGridTest {
     @Test
     fun filterLeavesOutOtherPeoplesEvents() {
         val gym = timed("gym", "2026-12-08T19:00", "2026-12-08T20:00", Audience.of(setOf(me)))
-        val days = MonthGrid.days(listOf(gym), december, warsaw, memberFilter = kid)
+        val days = gridDays(listOf(gym), december, warsaw, memberFilter = kid)
         assertEquals(emptyList<String?>(), MonthGrid.cells(december, days, listOf(me, kid)).flatMap { it.dots })
     }
 }

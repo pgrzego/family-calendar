@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -25,10 +27,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +47,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Locale
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
 import pl.pandadev.calendar.R
 import pl.pandadev.calendar.ui.common.FamilyState
 import pl.pandadev.calendar.ui.common.Formats
@@ -51,8 +60,8 @@ import pl.pandadev.calendar.ui.containerViewModel
 import pl.pandadev.calendar.ui.theme.LocalMemberColors
 
 /**
- * The calendar (a week that opens into the month), the person filter and the week's events
- * grouped by day (design: "Agenda").
+ * The calendar (a week that opens into the month), the person filter and the events of every
+ * day, in step with the calendar (design: "Agenda").
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,40 +113,97 @@ fun AgendaScreen(
                     onNext = { if (monthOpen) viewModel.showNextMonth() else viewModel.showNextWeek() },
                 )
                 MemberFilter(current.family, current.memberFilter, viewModel::setMemberFilter)
-                AgendaList(current, locale, onOpenEvent)
+                AgendaList(
+                    state = current,
+                    locale = locale,
+                    onOpenEvent = onOpenEvent,
+                    onTopDay = viewModel::selectFromList,
+                    // Scrolling the list means reading it: fold the month to give it room.
+                    onUserScroll = { monthOpen = false },
+                )
             }
         }
     }
 }
 
 /**
- * The selected day's events (design: "Agenda"), or "Nothing planned". The calendar above gives
- * the overview of the week or month.
+ * Every day with events, under its date (design: "Agenda"), in step with the calendar: a day
+ * picked there scrolls the list to it, or to the next day with events. Once the user scrolls the
+ * list, the day at its top becomes the selected day ([onTopDay]).
  */
 @Composable
 private fun AgendaList(
     state: AgendaUiState,
     locale: Locale,
     onOpenEvent: (eventId: String, occurrence: LocalDateTime?) -> Unit,
+    onTopDay: (LocalDate) -> Unit,
+    onUserScroll: () -> Unit,
 ) {
+    if (state.days.isEmpty()) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                text = stringResource(R.string.agenda_empty_day),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+    // Starts at the selected day, so the first frame doesn't show the start of the loaded years.
+    val listState = rememberLazyListState(Agenda.indexFor(state.days, state.selectedDay) ?: 0)
+    // The calendar's last move the list has followed. Saved, so coming back from an event keeps its place.
+    var followedRequest by rememberSaveable { mutableIntStateOf(NOT_YET) }
+    // While the calendar scrolls the list, the rows passing by don't change the selection.
+    var calendarScrolling by remember { mutableStateOf(false) }
+    // From the user's first scroll until the calendar moves the list again.
+    var userScrolled by remember { mutableStateOf(false) }
+    val currentRequest by rememberUpdatedState(state.scrollRequest)
+    val currentOnTopDay by rememberUpdatedState(onTopDay)
+    val currentOnUserScroll by rememberUpdatedState(onUserScroll)
+
+    // Calendar → list. Restarted when the days change, so a scroll under way aims at the right row.
+    LaunchedEffect(state.scrollRequest, state.days) {
+        if (state.scrollRequest == followedRequest) return@LaunchedEffect
+        val index = Agenda.indexFor(state.days, state.selectedDay) ?: return@LaunchedEffect
+        userScrolled = false
+        calendarScrolling = true
+        try {
+            // The first view jumps; later moves are animated.
+            if (followedRequest == NOT_YET) listState.scrollToItem(index) else listState.animateScrollToItem(index)
+            followedRequest = state.scrollRequest
+        } finally {
+            calendarScrolling = false
+        }
+    }
+    // List → calendar. Any scroll the calendar didn't start is the user's: a drag, a fling or TalkBack.
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress && !calendarScrolling }
+            .filter { it }
+            .collect {
+                userScrolled = true
+                // The user took over, so the calendar's last move is done, even if cut short.
+                followedRequest = currentRequest
+                currentOnUserScroll()
+            }
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow { if (userScrolled) listState.layoutInfo.visibleItemsInfo.firstOrNull()?.key else null }
+            .filterIsInstance<Long>()
+            .collect { currentOnTopDay(LocalDate.ofEpochDay(it)) }
+    }
+
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 96.dp),
     ) {
-        item(key = "day") { DayHeader(state.selectedDay, state.selectedDay == state.today, locale) }
-        if (state.selectedItems.isEmpty()) {
-            item(key = "empty") {
-                Text(
-                    text = stringResource(R.string.agenda_empty_day),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            }
-        }
-        state.selectedItems.forEach { entry ->
-            item(key = "event-${entry.eventId}-${entry.originalStart}") {
-                AgendaRow(entry, state.family) { onOpenEvent(entry.eventId, entry.originalStart) }
+        // One item per day, so the first visible item is the day at the top until its last event scrolls off.
+        items(state.days, key = { it.date.toEpochDay() }) { day ->
+            Column {
+                DayHeader(day.date, day.date == state.today, locale)
+                day.items.forEach { entry ->
+                    AgendaRow(entry, state.family) { onOpenEvent(entry.eventId, entry.originalStart) }
+                }
             }
         }
     }
@@ -230,3 +296,6 @@ private fun AgendaRow(item: AgendaItem, family: FamilyState, onClick: () -> Unit
 }
 
 private const val MAX_AVATARS = 3
+
+/** [AgendaList] hasn't scrolled to any selection yet. */
+private const val NOT_YET = -1

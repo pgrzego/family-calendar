@@ -21,7 +21,7 @@ class AgendaTest {
             timed("dinner", "2026-12-03T19:00", "2026-12-03T20:00"),
             timed("gym", "2026-12-03T20:00", "2026-12-03T21:00", Audience.of(setOf(me))),
         )
-        val day = Agenda.week(events, monday, warsaw, memberFilter = null).single()
+        val day = week(events, null).single()
         // Kid (dentist), then me (swimming, after the kid), then everyone (dinner); gym adds nothing new.
         assertEquals(listOf(kid, me, null), Agenda.dots(day, memberOrder = listOf(me, kid)))
     }
@@ -55,6 +55,10 @@ class AgendaTest {
 
     private fun date(text: String) = LocalDate.parse(text)
 
+    /** The days of the week of [monday] that have events. */
+    private fun week(events: List<Event>, memberFilter: String?) =
+        Agenda.days(events, monday, monday.plusDays(7), warsaw, memberFilter)
+
     @Test
     fun weekStartsOnMonday() {
         assertEquals(monday, Agenda.weekStart(monday))
@@ -71,7 +75,7 @@ class AgendaTest {
             timed("yoga", "2026-12-04T19:00", "2026-12-04T20:15"),
             timed("next-week", "2026-12-07T10:00", "2026-12-07T11:00"),
         )
-        val days = Agenda.week(events, monday, warsaw, memberFilter = null)
+        val days = week(events, null)
         assertEquals(listOf(date("2026-12-03"), date("2026-12-04")), days.map { it.date })
         assertEquals(listOf("trip", "swimming", "football"), days[0].items.map { it.eventId })
         assertEquals(LocalTime.of(17, 30), days[0].items[1].start)
@@ -85,7 +89,7 @@ class AgendaTest {
             timed("me", "2026-12-03T20:00", "2026-12-03T21:30", Audience.of(setOf(me))),
             timed("all", "2026-12-06T13:00", "2026-12-06T16:00"),
         )
-        val ids = Agenda.week(events, monday, warsaw, memberFilter = kid).flatMap { it.items }.map { it.eventId }
+        val ids = week(events, kid).flatMap { it.items }.map { it.eventId }
         assertEquals(listOf("kid", "all"), ids)
     }
 
@@ -95,7 +99,7 @@ class AgendaTest {
             allDay("christmas", "2026-12-04", "2026-12-07"),
             timed("night", "2026-12-01T22:00", "2026-12-02T02:00"),
         )
-        val days = Agenda.week(events, monday, warsaw, memberFilter = null)
+        val days = week(events, null)
         val tuesday = days.first { it.date == date("2026-12-01") }.items.single()
         assertEquals(LocalTime.of(22, 0), tuesday.start)
         assertNull(tuesday.end)
@@ -110,7 +114,7 @@ class AgendaTest {
 
     @Test
     fun eventEndingAtMidnightStaysOnItsDay() {
-        val days = Agenda.week(listOf(timed("late", "2026-12-03T22:00", "2026-12-04T00:00")), monday, warsaw, null)
+        val days = week(listOf(timed("late", "2026-12-03T22:00", "2026-12-04T00:00")), null)
         assertEquals(listOf(date("2026-12-03")), days.map { it.date })
         assertEquals(LocalTime.MIDNIGHT, days.single().items.single().end)
     }
@@ -119,18 +123,45 @@ class AgendaTest {
     fun repeatingEventsShowEveryOccurrence() {
         val swimming = timed("swimming", "2026-11-05T17:30", "2026-11-05T18:30", Audience.of(setOf(kid)))
             .copy(recurrence = Recurrence("FREQ=WEEKLY;BYDAY=TU,TH"))
-        val days = Agenda.week(listOf(swimming), monday, warsaw, memberFilter = kid)
+        val days = week(listOf(swimming), kid)
         assertEquals(listOf(date("2026-12-01"), date("2026-12-03")), days.map { it.date })
         val item = days[1].items.single()
         assertEquals(LocalDateTime.parse("2026-12-03T17:30"), item.originalStart)
         assertEquals(true, item.repeats)
-        assertEquals(emptyList<AgendaDay>(), Agenda.week(listOf(swimming), monday, warsaw, memberFilter = me))
+        assertEquals(emptyList<AgendaDay>(), week(listOf(swimming), me))
     }
 
     @Test
     fun timesAreShownInThePhonesZone() {
         val call = timed("call", "2026-12-03T09:00", "2026-12-03T10:00", zone = ZoneId.of("Europe/London"))
-        val item = Agenda.week(listOf(call), monday, warsaw, null).single().items.single()
+        val item = week(listOf(call), null).single().items.single()
         assertEquals(LocalTime.of(10, 0), item.start)
+    }
+
+    @Test
+    fun eventsRunningPastTheListShowOnlyOnItsDays() {
+        val events = listOf(
+            allDay("camp", "2026-11-28", "2026-12-02"),
+            allDay("holiday", "2026-12-06", "2026-12-10"),
+        )
+        val days = week(events, memberFilter = null)
+        assertEquals(listOf("2026-11-30", "2026-12-01", "2026-12-06").map(::date), days.map { it.date })
+    }
+
+    @Test
+    fun theListGoesToTheDayOrTheNextDayWithEvents() {
+        val days = listOf("2026-12-01", "2026-12-03", "2026-12-07").map { AgendaDay(date(it), emptyList()) }
+        assertEquals(1, Agenda.indexFor(days, date("2026-12-03")))
+        assertEquals(2, Agenda.indexFor(days, date("2026-12-04")))
+        assertEquals(0, Agenda.indexFor(days, date("2026-11-01")))
+        // Nothing after the last day: the list goes as far as it can.
+        assertEquals(2, Agenda.indexFor(days, date("2027-01-01")))
+        assertNull(Agenda.indexFor(emptyList(), date("2026-12-03")))
+    }
+
+    @Test
+    fun theListHoldsTheSelectedYearAndOneEitherSide() {
+        assertEquals(2025..2027, Agenda.listYears(date("2026-01-01")))
+        assertEquals(2025..2027, Agenda.listYears(date("2026-12-31")))
     }
 }

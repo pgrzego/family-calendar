@@ -47,7 +47,10 @@ Problems met so far and how they were solved. Add new ones as they come up.
 - **`./gradlew` fails with "jlink executable … does not exist"**
   - *Cause:* the build runs on Java 25 (`gradle/gradle-daemon-jvm.properties`), and Gradle picked a Java 25 runtime bundled with a VS Code extension, which has no `jlink`.
   - *Fix:* let Gradle see only Android Studio's JDK, in a fresh process (a running daemon keeps the wrong one):
-    `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew --no-daemon -Dorg.gradle.java.installations.auto-detect=false "-Dorg.gradle.java.installations.paths=$JAVA_HOME" test`
+    `export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`, then
+    `./gradlew --no-daemon -Dorg.gradle.java.installations.auto-detect=false "-Dorg.gradle.java.installations.paths=$JAVA_HOME" test`.
+    Export first: in `JAVA_HOME=… ./gradlew … "$JAVA_HOME"` the shell expands `$JAVA_HOME` before the new value applies.
+  - `-Dorg.gradle.java.home=…` alone doesn't help: Gradle still reuses an idle daemon that VS Code started on its own Java 25. `--no-daemon` leaves that daemon alone.
 
 ## Agent mistakes to avoid
 

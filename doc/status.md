@@ -1,6 +1,6 @@
 # Status and backlog
 
-Where the project stands, for whoever picks it up next. Update it when a feature lands or an open item is settled. Last updated 10 December 2026.
+Where the project stands, for whoever picks it up next. Update it when a feature lands or an open item is settled. Last updated 11 December 2026.
 
 ## Built
 
@@ -70,6 +70,10 @@ Other open work:
 ## Decisions taken in chat (also in the docs)
 
 - **Lists:** one kind of reusable checklist, all lists shared, no private lists (D12). Ticking keeps an item's place; *Uncheck all* reuses a packing list.
-- **Agenda:** the week strip opens into the month by dragging it down; there's no separate Month tab. The list under it shows only the selected day.
+- **Agenda:** the week strip opens into the month by dragging it down; there's no separate Month tab. The list under it follows the selected day (agreed 10 December 2026; it replaces the one-day list from `d46c178`):
+  - **Contents:** only days with events, today included, each under its date header; an event spanning several days appears on each. The list holds the selected day's calendar year and one either side, so at least a year either way, and reloads when the selection enters another year. With nothing in it, it shows "Nothing planned" in the middle.
+  - **Calendar → list:** tapping a day (week or month), swiping a week or month, Today and the person filter scroll the list to that day, or to the next day with events. The scroll is animated, except the first view when the screen opens. The tapped day stays selected even when the list lands on a later day, so "New event" uses it.
+  - **List → calendar:** only the user's own scrolling changes the selection. The top row's day becomes selected once the previous day's last event has scrolled off the top. The week strip and the month title follow; scrolling the list folds an open month back to its week. No pinned day header.
+  - **End of the list:** it ends plainly, with no "nothing more" line. The last two or three days can't reach the top; tapping them still selects them.
 - **Reminders:** personal to each phone (D6). One exact alarm. Notification permission is asked once, after an explanation.
 - **Distribution:** limited distribution account; application ID `pl.pandadev.calendar` (D11).

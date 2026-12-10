@@ -3,11 +3,8 @@ package pl.pandadev.calendar.ui.agenda
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
-import pl.pandadev.calendar.core.model.Event
-import pl.pandadev.calendar.core.model.TimeRange
 
 /**
  * One day in the month grid. [inMonth] is false for the days of the neighbouring months that fill
@@ -29,17 +26,7 @@ object MonthGrid {
         return ChronoUnit.DAYS.between(firstDay(month), lastDay) + 1
     }
 
-    /** The span of the whole grid, to load its events. */
-    fun range(month: YearMonth, zone: ZoneId): TimeRange = TimeRange(
-        firstDay(month).atStartOfDay(zone).toInstant(),
-        firstDay(month).plusDays(dayCount(month)).atStartOfDay(zone).toInstant(),
-    )
-
-    /** The grid's days that have events, with their events (see [Agenda.days]). */
-    fun days(events: List<Event>, month: YearMonth, zone: ZoneId, memberFilter: String?): List<AgendaDay> =
-        Agenda.days(events, firstDay(month), dayCount(month), zone, memberFilter)
-
-    /** Every day of the grid, Monday first, with dots from [days]. */
+    /** Every day of the grid, Monday first, with dots from [days] (the list's days; see [Agenda.days]). */
     fun cells(month: YearMonth, days: List<AgendaDay>, memberOrder: List<String>): List<MonthCell> {
         val byDate = days.associateBy { it.date }
         val first = firstDay(month)
